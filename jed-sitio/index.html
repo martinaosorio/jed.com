@@ -1,0 +1,1556 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Catálogo de filtros JED: buscá por código, por equivalencia o por marca y modelo de vehículo.">
+<title>Catálogo JED</title>
+<style>
+  /* Sitio JED: bandas negras de marca sobre fondo crudo, chevrones verdes como motivo, catálogo en grilla */
+  :root {
+    --ink: #1A1A1A;
+    --ink-2: #242529;
+    --green: #2CA861;
+    --green-dark: #126636;
+    --cream: #F1ECE8;
+    --paper: #FBFAF9;
+    --line: #DED8D3;
+    --muted: #6B6F76;
+    --dim: #A7A29E;
+    --red: #C61510;
+    --on-dark: #B8BCC0;
+    --font: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: light;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--font); font-size: 16px; line-height: 1.5;
+  }
+  .wrap {
+    width: 100%; max-width: 1120px; margin-inline: auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  h1, h2, h3 { margin: 0; font-weight: 800; text-wrap: balance; letter-spacing: -0.01em; }
+  .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--green); }
+  .label-dark { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--green-dark); }
+
+  /* ---------- header ---------- */
+  .site-head { background: var(--ink); }
+  .site-head .wrap { padding-block: 16px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .logo { height: 26px; width: auto; display: block; }
+  nav { display: flex; gap: 22px; margin-left: auto; flex-wrap: wrap; }
+  nav button {
+    background: none; border: none; padding: 4px 0; cursor: pointer;
+    font-family: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; color: #fff; border-bottom: 2px solid transparent;
+  }
+  nav button:hover { color: var(--green); }
+  nav button[aria-current="page"] { color: var(--green); border-bottom-color: var(--green); }
+
+  /* ---------- menú en celular ---------- */
+  .nav-toggle { display: none; }
+  @media (max-width: 680px) {
+    .site-head .wrap { flex-wrap: nowrap; justify-content: space-between; }
+    .nav-toggle {
+      display: flex; flex-direction: column; justify-content: center; gap: 5px;
+      width: 42px; height: 42px; padding: 0 9px; margin-left: auto;
+      background: none; border: 1px solid #33363B; border-radius: 6px; cursor: pointer;
+      transition: border-color .2s ease, background .2s ease;
+    }
+    .nav-toggle:hover { border-color: var(--green); }
+    .nav-toggle .barra {
+      display: block; height: 2px; width: 100%; background: #fff; border-radius: 2px;
+      transition: transform .3s cubic-bezier(.2,.8,.3,1), opacity .2s ease;
+    }
+    .nav-toggle[aria-expanded="true"] { border-color: var(--green); }
+    .nav-toggle[aria-expanded="true"] .barra:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .nav-toggle[aria-expanded="true"] .barra:nth-child(2) { opacity: 0; }
+    .nav-toggle[aria-expanded="true"] .barra:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+    nav {
+      position: absolute; left: 0; right: 0; top: 100%; z-index: 60;
+      flex-direction: column; align-items: stretch; gap: 0; margin: 0;
+      background: var(--ink-2); border-top: 3px solid var(--green);
+      max-height: 0; overflow: hidden; transition: max-height .32s cubic-bezier(.2,.8,.3,1);
+    }
+    nav.abierto { max-height: 320px; }
+    nav button {
+      padding: 16px 20px; text-align: left; font-size: 15px; letter-spacing: 0.06em;
+      border-bottom: 1px solid #2E3137;
+    }
+    nav button::after { display: none; }
+    nav button[aria-current="page"] { background: #1A1A1A; color: var(--green); }
+    .site-head { position: relative; }
+  }
+
+  /* ---------- hero ---------- */
+  .hero { background: var(--ink); color: #fff; position: relative; overflow: hidden; }
+  .hero::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; z-index: 2;
+    background: linear-gradient(90deg, #2CA861 0 25%, #FFFFFF 25% 50%, #C61510 50% 75%, #2B7FD9 75% 100%);
+  }
+  .hero .wrap { padding-block: 44px 48px; position: relative; z-index: 1; }
+  .hero h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.05; max-width: 15ch; margin-top: 10px; }
+  .hero p { color: var(--on-dark); max-width: 46ch; margin: 12px 0 0; }
+  .chevrons { position: absolute; right: -40px; top: 0; height: 100%; pointer-events: none; }
+  @media (max-width: 880px) { .chevrons { display: none; } }
+
+  .search-row { display: flex; margin-top: 22px; max-width: 540px; }
+  .search-row input {
+    flex: 1; min-width: 0; font-family: inherit; font-size: 16px;
+    padding: 15px 16px; border: none; border-radius: 4px 0 0 4px; background: #fff; color: var(--ink);
+  }
+  .search-row button {
+    border: none; border-radius: 0 4px 4px 0; padding: 0 24px; background: var(--green); color: var(--ink);
+    font-family: inherit; font-size: 14px; font-weight: 800; letter-spacing: 0.04em; cursor: pointer;
+  }
+  .search-row button:hover { background: #35BC6E; }
+  .hint { font-size: 13px; color: #8A9096; margin-top: 10px; }
+  .hint code { color: var(--green); }
+
+  /* ---------- bands ---------- */
+  .band-cream { background: var(--cream); border-block: 1px solid var(--line); }
+  .band-cream .wrap { padding-block: 40px; }
+  .band-green { background: var(--green); }
+  .band-green .wrap {
+    padding-block: 30px; display: flex; align-items: center; justify-content: space-between;
+    gap: 20px; flex-wrap: wrap;
+  }
+  .band-green h2 { font-size: clamp(20px, 3vw, 26px); color: var(--ink); }
+  .band-green p { margin: 4px 0 0; color: #14331F; font-size: 15px; }
+
+  section.plain .wrap { padding-block: 40px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .section-head h2 { font-size: 22px; }
+  .link-green { background: none; border: none; padding: 0; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 700; color: var(--green-dark); }
+  .link-green:hover { text-decoration: underline; }
+
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+  .line-card {
+    background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 20px;
+    display: flex; flex-direction: column; gap: 12px; text-align: left; font-family: inherit; cursor: pointer;
+  }
+  .line-card:hover { border-color: var(--green); }
+  .line-card .name { font-size: 17px; font-weight: 800; }
+  .line-card .state { font-size: 13px; color: var(--muted); }
+  .line-card.soon { cursor: default; opacity: 0.75; }
+  .line-card.soon:hover { border-color: var(--line); }
+
+  /* ---------- catálogo ---------- */
+  .vehicle { background: var(--cream); border-bottom: 1px solid var(--line); }
+  .vehicle .wrap { padding-block: 20px; display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
+  .field { display: flex; flex-direction: column; gap: 5px; flex: 1 1 170px; min-width: 0; }
+  .field label { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--green-dark); }
+  .field select {
+    font-family: inherit; font-size: 15px; padding: 11px 12px;
+    border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--ink);
+  }
+  .field select:disabled { color: var(--dim); background: #F6F3F1; }
+  .btn-dark {
+    border: none; border-radius: 4px; padding: 12px 22px; background: var(--ink); color: #fff;
+    font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  }
+  .btn-dark:hover { background: var(--ink-2); }
+
+  .results-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .count { color: var(--muted); font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+
+  .card {
+    border: 1px solid var(--line); border-top: 4px solid var(--c, var(--line));
+    border-radius: 8px; background: #fff; overflow: hidden;
+    text-align: left; font-family: inherit; cursor: pointer; padding: 0; display: flex; flex-direction: column;
+  }
+  .card:hover { border-color: var(--line); border-top-color: var(--c, var(--line)); }
+  .card .thumb { height: 165px; background: var(--cream); display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 12px; }
+  .card .body { padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+  .card .code { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .card .meta { font-size: 13px; color: var(--muted); }
+  .card .apps { font-size: 13px; font-weight: 600; color: var(--ci, var(--green-dark)); }
+  .card .pending { font-size: 13px; color: var(--dim); }
+
+  .empty { border: 1px dashed var(--line); border-radius: 8px; padding: 32px 20px; text-align: center; color: var(--muted); }
+  .empty strong { color: var(--ink); display: block; margin-bottom: 4px; }
+
+  .detail { border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow: hidden; }
+  .detail-top { display: flex; gap: 28px; padding: 24px; flex-wrap: wrap; }
+  .detail-photo { flex: 0 0 290px; height: 290px; background: var(--cream); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 13px; }
+  .detail-info { flex: 1 1 280px; min-width: 0; }
+  .detail-info h2 { font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .detail-info .type { color: var(--muted); font-size: 15px; margin-top: 4px; }
+  .block-label { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--green-dark); margin-top: 20px; margin-bottom: 8px; }
+  .app-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .app-list li { font-size: 15px; color: var(--ink-2); }
+  .equiv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .equiv { background: var(--cream); border-radius: 6px; padding: 16px; text-align: center; }
+  .equiv .c { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .equiv .b { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .back { background: none; border: none; font-family: inherit; font-size: 14px; color: var(--muted); cursor: pointer; padding: 0; margin-bottom: 14px; }
+  .back:hover { color: var(--green-dark); }
+  .note { font-size: 13px; color: #8A8681; margin-top: 18px; }
+  .ph { color: var(--dim); }
+
+  /* ---------- empresa / contacto ---------- */
+  .two-col { display: flex; gap: 40px; flex-wrap: wrap; align-items: flex-start; }
+  .two-col > * { flex: 1 1 300px; min-width: 0; }
+  .box-photo { height: 200px; background: #fff; border: 1px solid var(--line); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 13px; }
+  .contact-card { background: var(--ink); border-radius: 8px; padding: 28px; display: flex; flex-direction: column; gap: 20px; }
+  .contact-card .k { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--green); }
+  .contact-card .v { font-size: 18px; font-weight: 700; color: #fff; word-break: break-word; }
+
+  /* ---------- banda visual antes del pie ---------- */
+  .prefoot { position: relative; background: var(--ink); overflow: hidden; min-height: 300px; display: flex; align-items: center; }
+  .prefoot-photo {
+    position: absolute; inset: 0;
+    background-image: url('images/auto-jed.jpg');
+    background-size: cover; background-position: 62% 50%;
+  }
+  .prefoot-shade {
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, #1A1A1A 10%, rgba(26, 26, 26, 0.72) 32%, rgba(26, 26, 26, 0.12) 62%, rgba(26, 26, 26, 0) 100%);
+  }
+  .prefoot-tex {
+    position: absolute; inset: 0; opacity: 0.14;
+    background: url('images/texturas/chevron-verde.jpg') center / cover no-repeat;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 16%, transparent 42%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 16%, transparent 42%);
+  }
+  @media (max-width: 760px) {
+    .prefoot-photo { opacity: 0.55; background-position: 70% 50%; }
+    .prefoot-shade { background: linear-gradient(180deg, rgba(26,26,26,0.88), rgba(26,26,26,0.62)); }
+  }
+  .prefoot .wrap { position: relative; z-index: 2; padding-block: 56px; }
+  .prefoot-logo { width: min(260px, 60%); height: auto; display: block; }
+  .prefoot-claim { color: #fff; font-size: clamp(20px, 3.4vw, 30px); font-weight: 800; margin: 18px 0 0; max-width: 16ch; letter-spacing: -0.01em; }
+  .prefoot-note { font-size: 12px; margin: 14px 0 0; max-width: 42ch; }
+
+  /* ---------- footer ---------- */
+  footer { background: var(--ink); color: var(--on-dark); }
+  footer .wrap { padding-block: 22px 24px; display: flex; justify-content: flex-start; }
+  footer .f-solo { display: flex; flex-direction: column; gap: 10px; }
+  footer .f-title { font-size: 11px; margin: 0; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--green); margin-bottom: 8px; }
+  footer p { margin: 0; font-size: 14px; line-height: 1.9; }
+  footer a, .contact-card a {
+    color: inherit; text-decoration: none; border-bottom: 1px solid transparent;
+  }
+  footer a:hover, footer a:focus-visible, .contact-card a:hover, .contact-card a:focus-visible {
+    color: var(--green); border-bottom-color: var(--green);
+  }
+
+  :focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+  /* ---------- slides del hero ---------- */
+  .slides { position: relative; min-height: 310px; }
+  .slide { animation: fade .45s ease both; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .slide h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.05; max-width: 15ch; margin-top: 10px; }
+  .slide p { color: var(--on-dark); max-width: 46ch; margin: 12px 0 0; }
+  .slide .eyebrow { color: var(--slide-accent, var(--green)); }
+  .slide-cta {
+    margin-top: 22px; border: none; border-radius: 4px; padding: 14px 26px;
+    background: var(--slide-accent, var(--green)); color: var(--slide-on, var(--ink));
+    font-family: inherit; font-size: 14px; font-weight: 800; letter-spacing: 0.04em; cursor: pointer;
+  }
+  .slide-nav { display: flex; align-items: center; gap: 14px; margin-top: 26px; }
+  .dots { display: flex; gap: 8px; }
+  .dot {
+    width: 9px; height: 9px; padding: 0; border: none; border-radius: 50%;
+    background: #4A4E54; cursor: pointer;
+  }
+  .dot[aria-current="true"] { background: var(--slide-accent, var(--green)); width: 26px; border-radius: 5px; }
+
+  /* ---------- líneas de producto, una por color ---------- */
+  .lines { background: var(--cream); border-bottom: 1px solid var(--line); }
+  .lines .wrap { padding-block: 48px 44px; }
+  .lines .eyebrow { display: block; color: var(--green-dark); }
+  .lines h2 { color: var(--ink); font-size: 27px; margin-top: 10px; }
+  .lines .sub { color: var(--muted); font-size: 15px; margin: 8px 0 24px; max-width: 54ch; }
+  .line {
+    background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--cs);
+    border-radius: 8px; padding: 20px;
+    display: flex; flex-direction: column; gap: 12px; text-align: left; font-family: inherit; cursor: pointer;
+  }
+  .line:hover { border-color: var(--line); border-top-color: var(--cs); }
+  .line[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--cs); }
+  .line .name { font-size: 17px; font-weight: 800; color: var(--ci); }
+  .line .state { font-size: 13px; color: var(--muted); }
+  .type-accent .code { color: var(--accent-type, var(--ink)); }
+  .type-accent #resultsTitle { color: var(--accent-type, var(--ink)); }
+
+  /* ---------- interacciones ---------- */
+  .logo-btn { background: none; border: none; padding: 0; cursor: pointer; line-height: 0; transition: transform .25s ease, filter .25s ease; }
+  .logo-btn:hover { transform: translateX(3px); filter: drop-shadow(0 0 10px rgba(44, 168, 97, 0.55)); }
+
+  nav button { position: relative; border-bottom: none; }
+  nav button::after {
+    content: ""; position: absolute; left: 0; right: 100%; bottom: -2px; height: 2px;
+    background: var(--green); transition: right .25s ease;
+  }
+  nav button:hover::after, nav button[aria-current="page"]::after { right: 0; }
+
+  .card { transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease; }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 10px 24px rgba(26, 26, 26, 0.10); }
+  .card .thumb { transition: background .22s ease, letter-spacing .22s ease; }
+  .card:hover .thumb { background: #E7E0DA; letter-spacing: 0.06em; }
+  .card .code { transition: color .22s ease; }
+  .card:hover .code { color: var(--ci, var(--green-dark)); }
+
+  .line { transition: transform .22s ease, box-shadow .22s ease; }
+  .line:hover { transform: translateY(-4px); box-shadow: 0 12px 26px rgba(26, 26, 26, 0.10); }
+  .line svg { transition: transform .3s cubic-bezier(.2, .7, .3, 1); }
+  .line:hover svg { transform: translateX(10px); }
+
+  .slide-cta, .search-row button, .btn-dark { transition: transform .18s ease, background .18s ease, filter .18s ease; }
+  .slide-cta:hover, .search-row button:hover, .btn-dark:hover { transform: translateY(-2px); filter: brightness(1.08); }
+
+  .dot { transition: background .25s ease, width .25s ease; }
+  .equiv { transition: transform .2s ease, background .2s ease; }
+  .equiv:hover { transform: translateY(-3px); background: #E7E0DA; }
+
+  .chevrons, .prefoot-tex, .prefoot-photo { transition: transform .4s cubic-bezier(.2, .7, .3, 1); will-change: transform; }
+  .prefoot-logo { transition: transform .35s ease; }
+  .prefoot:hover .prefoot-logo { transform: translateX(8px); }
+
+  footer .f-icons { display: flex; gap: 10px; align-items: center; margin: 0; }
+  footer .icon-link {
+    display: inline-flex; width: 38px; height: 38px; align-items: center; justify-content: center;
+    border: 1px solid #33363B; border-radius: 6px; color: var(--on-dark);
+    transition: color .2s ease, border-color .2s ease, transform .2s ease, background .2s ease;
+  }
+  footer .icon-link svg { width: 18px; height: 18px; }
+  footer .icon-link .ig-glifo {
+    --ig: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAANqUlEQVR42u1deaxcVRn/fXfmtfQBLZTFVmKRshTCs2xiCEugClYaNkkJiKwNGkjASJB/QCIKCi6RPzQsGiIIUkWEWhZBQGlAoSBrW2gFhKLgo0DpQmvbN3N//nG/r3wc7r2vb969s7zOSW5m3sy8e8/59u18B+iO7uiO7uiO7uiO7uiO7uiOzW1IGTclKXrvKPyqTddOALGIsGMRoECPAEBE6p1IjSQjhUnTkCFFAd4DneRoAHvptQeA7QBsC6C3TWC9AcByACsBvAJgMYBFIrLSraEKoF42ImSYwK8Y4En2ADgSwMkADgMwucMYoB/AfAB3ALhXRN4P19g2CPBUT3IUgLMAXACgL/hpvc3kftaoBLB4C8AvAVwrIstUNLEVOiIV+IoAkPwiyWf54aiTrOlrp41Y515zn71F8mue41vKASQjEYl1IlcD+JZ+VVMFHOX9ewdZgFTurerffwTwdeWGQkWSNAD8bQD8XuV9PcPc9OLHvpc2FD2xXllz9Ij4F4ATRGRBkUiQIQJ/ewAPANgfwACAngzAp7FqTb9rhxFlzL2Wog/s8yqA9wAcLSJPFYUEGYJ9vwWAhwAclAH8OOCE+QD+AuAfAJYCWKELaRcEjAPwSQBTAXxeLbctcojIPnsHwGEissQIs2ylW9HX36pi2pCiwGpOkd1M8sAOdMJ2J3kVyRXBmtLW+SLJLUlGZpCUDfzzcoA/oK/PkDwksJaqJCs60Xa8KjrHyM17Msm7nFUXZ6z35rIso41yX4H4KZKrBpnMbSR7zYP0C+qkMIR6v/b3tx3VZ617emlIcNR/S/DQcBI3lmknl8ndbo2REo4YZ+jn52es3ZCyiGSP942KDEqB5J4qdkLqN1n4oFtM1CGAzwWWW3uPvl6doRPs76+42FFhk6zq689SKCBWhLxDcoKfdCcA370/WWX90yTnqcgZH4hf44q/pyDBuODJQmHgwgxbqSvODOo/t3DMl0/5kYqM2zLCES+T3NMhwUTRARkhFiPG/QpDgnvodGcJMHj/KsnRpZth5ei0K3QN6x1Qa/o3SS4guYWJKvd/d6ZwgUmGyxslxijHOfuCZYoCZwsAbhKR9RoRZbPktjMfh6T0SIpGbrcD8A1dR1Udq0hfR6mD2QfgOF1XxUmF61KcV3t/RACfYSHAbnKgPkCCsC0BzNVJxSUCfKONLiLUK9aLIkInp6uDIMTWuTeAsYMQHwEc6uGhyHhMw9SRCyzaPfpIjtVwjTSMAKWUWGP8uwRYtqDVGwBe0kmxBFu8ogCui0jN5kNyO5I7q6O0A8le/V1NL26CNdaziVPZKErsviLyPwBPurCEH+MBTGokwpwls8YjSSP6GxqwXxGRDUXGQcK0JsktNTYzTTnx00hSmmOUaNYCWE3yDQAvAHgEwDwR6ffK0M3P5r4YwHpFBDOAJQCeyxDLLwE4IfjcYmATASwcVtTX2cCTXdghDhTOrUU6Xf4+JPcgeQ3J1xtIqLxH8laSh2bc2+T5Tfr7dc6/id163yY5Pkg8VXMcM1PKJw4bLg4B+6SYn/bQ64syPx1QdlCfY21gcQ04SyUOLrNeBlKcpDkk9w5selPi40k+lYHENSSPCk1Kh4AzUxBg72c1ApeowWxRIUpWLZMTADwD4HwVMTXH1t5SkeAy66XqjANLAh0P4CmSF5vSNgUrIstVtH1fRcpqAG8CuB3AwSLyYI54ZQOwbIgD9s3hgOuGwwFGifr+u8H94wzK9NQecgVzwsYkeTvJMWlhCOWICSS3CmGQERk4I4cDzmkELtUWhAKsmuI6AOe6tGY1I11YHYS60vLRxhE1ACcBmEDyWBFZ6ZBQEZEaknIUE4csPcHSSgTYokleo8Af0Dl8rEzQiR4gyai9BmCZAnV7Nft2c2uIA79F1NoZUIvqLpJHm4jTeYgzN1uSLq02MxSgiz4PwDcHSWtWALwO4BYAcwC8KCLrUhT4rgCmAzgDwGcz0omGhGkArheRs1VM1NqizqcZOsBZO1NdDCbOkNtrSF5Ccmyak5bmbKlY+SrJpRnxe5/NO2Oo5mKZOiBqHm4ZAbhWYy6hpWVUuwTAoSLyAxFZZaEI89DVO66by++zWCLyG3Xa7lPOrqVUv8UAfkpyRwBxOwQSoyZAvqqKbSaAQ1zphxc7FQALABwuIs9alslCEWmiwsWGLAxRFZFlAI4F8DtFQj1Ya6we/qV6z2jEIwBAXan0khT33xTn2wCOEZG3FZADQ5XPql8sUHaaBs8qARKMC2aR3EmtsWjEIsACa2qF7KPAqQQWjwA4R0TeUOA3XDuknBbpPU4DsMpFOH3sZitV3Gg1FzTr4ael5BZM7s8VkXuGC3xvTuq9lgL4oa6xnhJyPkWpvz4iEeCSID1qAoY1pCaKrlJlyILFnqjSf1f1AYNS9D4Au6v+iEYiBxiApwDYWQEQBfb+80hKGAt1hEzBisgK9SPCGL55zwe3WgxFTbj3Xs4CCbNuD/jUX9EEoFxwX06AsW9zsIJ2TYkkGjCeLvG5Zr4ucKYvg+fv2uq9C81AwLic5/6nRADYPd9FshkvbYzdXBFgFPhBEwCwDsCajOdsvTkg4IMc6hxT5oZxHaPwYd1/+Jy1TXh+yxGwKqf0ZUITrLBtAWyT8ZvVmwMCXs/hgKmurUFZVtAU5YI4pcJj6UhGgC1yiXOAQuo8Si2VMrJQovc+Mqdq7cWRbIbGbpH9QUzGgmYHkZziwtVFpj7r2jJhZspajRgeH7FK2FWUrQHwN1e1YBxQR5KturCE0LAFAU9GUuFXD7xwQZLiXNhoTWen6AATNbMz6kxjAGeT3FfDyZWCsnqxVjpckRECB4A7tcKv2srUZNSEXIAA+BOSmlIfkhBnJt6spSPxcESRq7qIkQTiJgXbZ43TagB+1WrqLx0BFucRkbUArnHxeP/8uu7Vna2KM26k5ki5R5STLgdwekr2zUTRHBFZpCIy3hwyYhGAXyDpzVMJkGBZq+MB3E1yvGW3NAEvm1LGrtFUkvwJgO8EvR588mc9gMtKCIG3JwKsLFC54AKngBkgoQZgBoAnSB7jkvB0uxj99ZEydpL7A3gYwEUZO92NG64SkcVOVI34aKhlqSoicr+Kop6UqgVLou+unHA/yRNJbuOS7/6q61aiw0nehCSvMC0H+D0A5gG4UsVVy4Hf7Mo4a3NzsXqnM/Dx4qyKMxOn69VP8jl16Pr1f3ZEEkreDx/tzJUFfOt2cordv12KspqGABUlRnUnAbgXyd6qsDwxCjJYEwB8Sa8sj9tX1PlhCP43gBki0t+UBhttmJRP0wdHA/iD44B6SiGVLzuvBVfdcUslxdY3R+8FJPVGS9rB6mkpAqx0RKlwnYjMBHCZK86qpyhocfsA/FVJmX+MD/O9FQC/RtJa5rWym+91DAIcEkQRcSWSirlHHNWLo/KszYAMuINuU8diACeJyJla4hi1ay/TLASs0UWl2cq9RYkj6z8nIvNFZJr6Ag87G77iQhh0ooXu84rTIc8BOA/AASJyh68rLQhevTnhlpVFKGE6BGwIvrcH7VikC+/KAykic5HsQe4DcIyalX36zGpK3P4dAC8DeBRJ9cOjZt2UJHI+kfPd6kYiq1lW0Aq9elMQMLnwzoFKoWafi8hCjVRerUG1iUg2ZYxTirf5vam1P2FIIi4Y+HQ1TllSZFnRzToeT2lHZnX2u5XZJcV5vtEm7jmrDha2KKLKW5t5+J4ZBpOV2gYBw9opHyQrng0UoDiPcnqZStx5vn4fQCW4TL7bbvlS+jw7xO6nzl8c5BagTuJym09RVtBfU2L49n5Wmb0iMvYB1IOreR3Ok+fMSonm2vMfK6zCz4mgHVwHwbR+Qcd2Ur+gYfbNm0TyA7dJPGzfc0ShLdvcnq7ZKXuibH/uEg2GVTqlZ1ADcLC2Zben7D82OPzTdvSU0dzokJSmTX4iN9hERxoSHPBnDdIz7sJSJIHbMflQxgSMKy7u5HaVGVZVj+sOvyFlV6dRfz/JsYV3TfTan+T+rq17nNLunSQvDcw16VDA++4qX9bmIXFO39Bzym7eaqLoxzn7bw0Js0lODPtyBt1K2u3a2D3XzXs0ye8FhJa23nkh0spsHdZDcv4mIOG/JC8yp6TDOGA0yVNIPu8AH6c0DbHeRJN845Eyu6db6/qdkRRY7TRId3EgyVzdA+BBJNuQ+pFUItfb6PCGXg1v7Imke/pxSA4cysqs+e5bM0Tkz0WEZGQoh/WQnKrRyu1dqg8ZjTb8xJcjqZIeaIODHMxh2hpJ5fSoFCBHOcR1qojMLmxX51BPTNJOVHcjKfkbyIhS0rWhafd+0rELL0QZ7XCqSDZ6nCoidxUF/EbOkDEkTARwI5K0Yt7JE95db9czZLJgUHedul4CcJaIPFkk8ItosncRyfcD8yyvk1W7j3pKn+yfkxxXVthFhuGkWfPUXZCcpnS623MVHuKDNjzEJ+TMsIpuDoAficgTZR7oVuRJersgKQefiaQvRCcG6V4GMBfAbBF5OkjwsF3Pkoy01MSfJTkFwOcAfEZNu22RZLPG5DRMbRbVixoPK5CkEV8FsAhJZd1CEdmQ0fy17U9TjVynkkH797dU++ZQs8r5uFn1Q1Ji6zNfk892K4hyx3P53thNPy9SWnWCRbtyQHd0R3d0R3d0R3d0R3c0Y/wf8XBtGy1NyQUAAAAASUVORK5CYII=);
+    display: block; width: 18px; height: 18px; background: currentColor;
+    -webkit-mask-image: var(--ig); mask-image: var(--ig);
+    -webkit-mask-size: contain; mask-size: contain;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+    -webkit-mask-position: center; mask-position: center;
+  }
+  footer .icon-link:hover, footer .icon-link:focus-visible {
+    color: var(--green); border-color: var(--green); background: #202023; transform: translateY(-3px);
+  }
+
+  .type-banner { background: var(--tb-bg, #2CA861); color: var(--tb-fg, #1A1A1A); }
+  .type-banner .wrap {
+    padding-block: 14px; display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+  }
+  .tb-name { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+  .tb-clear {
+    background: none; border: 1px solid currentColor; color: inherit; border-radius: 4px;
+    padding: 8px 14px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: background .2s ease;
+  }
+  .tb-clear:hover { background: rgba(0, 0, 0, 0.12); }
+  .type-accent .field label { color: var(--accent-type, var(--green-dark)); }
+  .type-accent .card:hover { border-color: var(--accent-type, var(--green)); }
+  .type-accent .card:hover .code { color: var(--accent-type, var(--green-dark)); }
+  .type-accent .card .apps { color: var(--accent-type, var(--green-dark)); }
+
+  .card .thumb { padding: 0; overflow: hidden; }
+  .card .thumb img { width: 100%; height: 100%; object-fit: contain; display: block; transition: transform .35s ease; }
+  .card:hover .thumb img { transform: scale(1.05); }
+  .detail-photo.has-photo { padding: 0; overflow: hidden; }
+  .detail-photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+  .dot-type {
+    display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+    margin-right: 7px; vertical-align: 1px; box-shadow: 0 0 0 1px rgba(26, 26, 26, 0.18);
+  }
+  .detail-strip {
+    background: var(--d-strip); color: var(--d-on);
+    padding: 11px 24px; font-size: 12px; font-weight: 800; letter-spacing: 0.14em;
+    border-bottom: 1px solid var(--line);
+  }
+  .detail { border-top: 3px solid var(--d-strip, var(--line)); }
+  .detail-info h2 { color: var(--d-ink, var(--ink)); }
+  .detail .block-label { color: var(--d-ink, var(--green-dark)); }
+  .detail-photo { box-shadow: inset 0 0 0 1px var(--line); }
+
+  /* ---------- comparador ---------- */
+  .cmp-intro { color: var(--muted); max-width: 70ch; margin: -6px 0 24px; }
+  .cmp-heads { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .cmp-head { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .cmp-label { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .cmp-select {
+    font-family: inherit; font-size: 15px; padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--ink); width: 100%;
+  }
+  .cmp-card {
+    border: 1px solid var(--line); border-top: 3px solid var(--c-hue, var(--line));
+    border-radius: 8px; background: #fff; overflow: hidden; min-height: 150px;
+    display: flex; align-items: center; gap: 16px; padding: 16px;
+  }
+  .cmp-card .ph-box {
+    width: 110px; height: 110px; flex-shrink: 0; border-radius: 6px; overflow: hidden;
+    background: #FFFFFF; display: flex; align-items: center; justify-content: center;
+    color: var(--dim); font-size: 11px; text-align: center;
+  }
+  .cmp-card .ph-box img { width: 100%; height: 100%; object-fit: contain; }
+  .cmp-card .cmp-code { display: block; font-size: 28px; font-weight: 800; color: var(--c-ink, var(--ink)); line-height: 1; }
+  .cmp-card .cmp-type { display: block; font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .cmp-card .cmp-empty { color: var(--dim); font-size: 14px; }
+
+  .cmp-verdict {
+    margin-top: 22px; border-radius: 8px; padding: 16px 20px; font-size: 15px;
+    background: var(--cream); border-left: 4px solid var(--green-dark);
+  }
+  .cmp-verdict strong { color: var(--ink); }
+  .cmp-verdict.no { border-left-color: var(--muted); }
+
+  .cmp-table-wrap { overflow-x: auto; margin-top: 22px; }
+  .cmp-table { width: 100%; border-collapse: collapse; min-width: 560px; }
+  .cmp-table th, .cmp-table td {
+    text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line);
+    font-size: 14px; vertical-align: top;
+  }
+  .cmp-table th {
+    width: 190px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted); background: var(--cream);
+  }
+  .cmp-table td { font-variant-numeric: tabular-nums; }
+  .cmp-table .same { color: var(--green-dark); font-weight: 700; }
+  .cmp-table .none { color: var(--dim); }
+  .cmp-table ul { margin: 0; padding-left: 16px; }
+  .cmp-table li { margin-bottom: 3px; }
+  .cmp-table li.match { color: var(--green-dark); font-weight: 600; }
+
+  @media (max-width: 720px) {
+    .cmp-heads { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- zoom de la foto ---------- */
+  .zoomable { cursor: zoom-in; }
+  .zoom {
+    position: fixed; inset: 0; z-index: 200; display: none;
+    align-items: center; justify-content: center; padding: 24px;
+    background: rgba(26, 26, 26, 0.82); backdrop-filter: blur(3px);
+    animation: zoomIn .18s ease both;
+  }
+  .zoom[open] { display: flex; }
+  .zoom-box {
+    position: relative; background: #FFFFFF; border-radius: 10px; padding: 14px;
+    max-width: min(760px, 92vw); width: 100%;
+    animation: zoomPop .22s cubic-bezier(.2, .8, .3, 1) both;
+  }
+  .zoom-box img {
+    display: block; width: 100%; max-height: 72vh; object-fit: contain;
+    border-radius: 4px; transition: transform .3s ease; transform-origin: center;
+  }
+  .zoom-box img.mas { transform: scale(1.6); cursor: zoom-out; }
+  .zoom-cap {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    margin-top: 10px; padding: 0 2px;
+  }
+  .zoom-cap .code { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .zoom-cap .hint { font-size: 12px; color: var(--muted); }
+  .zoom-close {
+    position: absolute; top: -14px; right: -14px; width: 36px; height: 36px; border-radius: 50%;
+    border: none; background: #FFFFFF; color: var(--ink); font-size: 19px; line-height: 1;
+    cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  }
+  .zoom-close:hover { background: var(--cream); }
+  @keyframes zoomIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes zoomPop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+
+  /* ---------- separador por línea en el catálogo completo ---------- */
+  .grid-wrap { display: block; }
+  .tipo-sep { display: flex; align-items: center; gap: 14px; margin: 38px 0 16px; }
+  .tipo-sep:first-child { margin-top: 2px; }
+  .tipo-sep .pill {
+    display: inline-flex; align-items: center; gap: 9px;
+    background: #FFFFFF; color: var(--ci); box-shadow: inset 0 0 0 1.5px var(--cs);
+    font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 9px 15px; border-radius: 4px; white-space: nowrap;
+  }
+  .tipo-sep .cuenta { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .tipo-sep .regla { flex: 1; height: 2px; background: var(--cs); opacity: 0.3; border-radius: 2px; }
+  @media (max-width: 560px) {
+    .tipo-sep { flex-wrap: wrap; gap: 10px; }
+    .tipo-sep .regla { order: 3; flex-basis: 100%; }
+  }
+
+  /* ---------- subrayado de los títulos de sección ---------- */
+  .section-head h2, .lines h2, .plain h2 { position: relative; }
+  .section-head h2::after,
+  .lines h2::after {
+    content: ''; display: block; height: 4px; width: 56px; border-radius: 2px;
+    background: var(--green); margin-top: 11px;
+    transform-origin: left center; transition: width .35s cubic-bezier(.2, .8, .3, 1);
+  }
+  .section-head:hover h2::after,
+  .lines .wrap:hover h2::after { width: 92px; }
+
+  /* ---------- más vida al pasar el mouse ---------- */
+  .app-list li {
+    position: relative; padding-left: 0; border-radius: 4px;
+    transition: padding-left .2s ease, color .2s ease;
+  }
+  .app-list li::before {
+    content: ''; position: absolute; left: 0; top: 50%; width: 0; height: 2px;
+    background: var(--d-ink, var(--green-dark)); transform: translateY(-50%);
+    transition: width .2s ease;
+  }
+  .app-list li:hover { padding-left: 18px; color: var(--ink); }
+  .app-list li:hover::before { width: 12px; }
+
+  .equiv { cursor: default; }
+  .equiv:hover { box-shadow: 0 8px 18px rgba(26, 26, 26, 0.10); }
+
+  .detail-photo.has-photo img { transition: transform .4s cubic-bezier(.2, .8, .3, 1); }
+  .detail-photo.has-photo:hover img { transform: scale(1.07); }
+
+  .link-green { position: relative; }
+  .link-green:hover { text-decoration: none; }
+  .link-green::after {
+    content: ''; position: absolute; left: 0; right: 100%; bottom: -4px; height: 2px;
+    background: currentColor; transition: right .28s cubic-bezier(.2, .8, .3, 1);
+  }
+  .link-green:hover::after { right: 0; }
+
+  .cmp-select { transition: border-color .2s ease, box-shadow .2s ease; }
+  .cmp-select:hover { border-color: var(--green); }
+  .cmp-select:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(44, 168, 97, 0.22); }
+  .cmp-card { transition: box-shadow .25s ease, transform .25s ease; }
+  .cmp-card:hover { box-shadow: 0 10px 24px rgba(26, 26, 26, 0.08); }
+
+  .tipo-sep .pill { transition: transform .22s ease, box-shadow .22s ease; }
+  .tipo-sep:hover .pill { transform: translateX(3px); box-shadow: inset 0 0 0 1.5px var(--cs), 0 6px 16px rgba(26, 26, 26, 0.12); }
+
+  .tb-clear:hover { background: rgba(255, 255, 255, 0.18); }
+
+  :focus-visible { outline: 3px solid var(--green); outline-offset: 2px; border-radius: 3px; }
+
+  /* ---------- las tarjetas aparecen al entrar en pantalla ---------- */
+  .reveal { opacity: 0; transform: translateY(14px); }
+  .reveal.visible { opacity: 1; transform: none; transition: opacity .5s ease, transform .5s cubic-bezier(.2, .8, .3, 1); }
+
+  /* ---------- texturas de marca ---------- */
+  .hero-tex { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+  .hero-tex span {
+    position: absolute; inset: 0; opacity: 0;
+    background-position: right center; background-size: cover; background-repeat: no-repeat;
+    transition: opacity .85s ease;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 26%, #000 72%, #000 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, transparent 26%, #000 72%, #000 100%);
+  }
+  .hero-tex span.on { opacity: 0.32; }
+  .rombo-mini { vertical-align: -4px; margin-right: 9px; }
+
+  /* ---------- sin foto todavía ---------- */
+  .sin-foto { background: var(--cream) !important; }
+  .pronto {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; height: 100%;
+  }
+  .pronto svg { opacity: 0.9; transition: transform .3s cubic-bezier(.2, .8, .3, 1); }
+  .card:hover .pronto svg { transform: translateX(6px); }
+  .pronto-txt {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .detail-photo .pronto-txt { font-size: 13px; }
+  .cmp-card .pronto-txt { font-size: 9px; letter-spacing: 0.1em; }
+
+  /* ---------- la empresa ---------- */
+  .empresa-col { gap: 56px; align-items: flex-start; }
+  .empresa-col > div:first-child { flex: 0 1 380px; }
+  .empresa-col h2 {
+    font-size: clamp(24px, 3.2vw, 34px); line-height: 1.12; margin-top: 10px; letter-spacing: -0.015em;
+  }
+  .empresa-texto { flex: 1 1 380px; }
+  .empresa-texto p { color: #4A4E54; font-size: 16px; line-height: 1.65; margin: 0 0 14px; max-width: 58ch; }
+  .empresa-texto p:last-child { margin-bottom: 0; font-weight: 700; color: var(--ink); }
+
+  /* ---------- la empresa: tarjeta con efectos ---------- */
+  .empresa-col h2::after {
+    content: ''; display: block; height: 4px; width: 60px; border-radius: 2px;
+    background: var(--green); margin-top: 16px;
+    transition: width .4s cubic-bezier(.2, .8, .3, 1);
+  }
+  .empresa-col:hover h2::after { width: 120px; }
+
+  .empresa-texto {
+    position: relative; overflow: hidden;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+    padding: 30px 34px 30px 38px;
+    transition: transform .32s cubic-bezier(.2, .8, .3, 1), box-shadow .32s ease, border-color .32s ease;
+  }
+  .empresa-texto::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
+    background: linear-gradient(180deg,
+      #2CA861 0 25%, #FFFFFF 25% 50%, #C61510 50% 75%, #2B7FD9 75% 100%);
+    transition: width .32s cubic-bezier(.2, .8, .3, 1);
+  }
+  .empresa-texto:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 16px 34px rgba(26, 26, 26, 0.11);
+    border-color: var(--green);
+  }
+  .empresa-texto:hover::before { width: 10px; }
+
+  .empresa-marca {
+    position: absolute; right: -16px; bottom: -14px; width: 170px; height: 85px;
+    opacity: 0.06; pointer-events: none;
+    transition: opacity .4s ease, transform .5s cubic-bezier(.2, .8, .3, 1);
+  }
+  .empresa-marca polygon { fill: var(--green-dark); }
+  .empresa-marca polygon:last-child { fill: var(--ink); }
+  .empresa-texto:hover .empresa-marca { opacity: 0.14; transform: translateX(-14px); }
+
+  .empresa-texto p { transition: color .25s ease; }
+  .empresa-texto:hover p:last-child { color: var(--green-dark); }
+
+  /* ---------- medidas ---------- */
+  .medidas {
+    display: grid; grid-template-columns: auto 1fr; gap: 6px 18px;
+    margin: 0; font-size: 15px;
+  }
+  .medidas dt { color: var(--muted); font-size: 13px; align-self: center; }
+  .medidas dd {
+    margin: 0; font-weight: 700; color: var(--ink-2);
+    font-variant-numeric: tabular-nums; text-transform: none;
+  }
+
+  /* ---------- compartir por WhatsApp ---------- */
+  .wsp {
+    display: inline-flex; align-items: center; gap: 9px; margin-top: 16px;
+    background: var(--green); color: #FFFFFF; text-decoration: none;
+    font-size: 15px; font-weight: 700; padding: 11px 18px; border-radius: 7px;
+    transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
+  }
+  .wsp:hover, .wsp:focus-visible {
+    background: var(--green-dark); transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(44, 168, 97, 0.28);
+  }
+  .wsp svg { width: 18px; height: 18px; fill: currentColor; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } .slide { animation: none; } }
+</style>
+<style>
+  img { max-width: 100%; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+
+
+
+<header class="site-head">
+  <div class="wrap">
+    <button class="logo-btn" type="button" aria-label="Ir al inicio"><img class="logo" src="images/logo-jed.png" alt="JED"></button>
+    <button class="nav-toggle" type="button" id="navToggle" aria-label="Abrir el menú" aria-expanded="false" aria-controls="navMenu">
+      <span class="barra"></span><span class="barra"></span><span class="barra"></span>
+    </button>
+    <nav id="navMenu">
+      <button type="button" data-view="inicio">Inicio</button>
+      <button type="button" data-view="catalogo">Catálogo</button>
+      <button type="button" data-view="comparar">Comparar</button>
+      <button type="button" data-view="contacto">Contacto</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ===================== INICIO ===================== -->
+<div id="view-inicio">
+  <section class="hero" id="hero">
+    <div class="hero-tex" aria-hidden="true">
+      <span class="on" style="background-image:url('images/texturas/chevron-verde.jpg')"></span>
+      <span style="background-image:url('images/texturas/chevron-blanco.jpg')"></span>
+      <span style="background-image:url('images/texturas/chevron-rojo.jpg')"></span>
+      <span style="background-image:url('images/texturas/chevron-azul.jpg')"></span>
+    </div>
+    <div class="wrap">
+      <div class="slides">
+
+        <article class="slide" data-accent="#2CA861" data-on="#1A1A1A">
+          <span class="eyebrow">Catálogo JED</span>
+          <h1>Encontrá el filtro exacto para tu vehículo</h1>
+          <p>Buscá por el código JED, por el código de otra marca, o por marca y modelo del vehículo.</p>
+          <form class="search-row" id="heroForm">
+            <input id="heroInput" type="search" placeholder="Código JED u OEM: J1210, 04E129620A…" aria-label="Buscar por código o equivalencia">
+            <button type="submit">BUSCAR</button>
+          </form>
+        </article>
+
+        <article class="slide" data-accent="#FFFFFF" data-on="#1A1A1A" hidden>
+          <span class="eyebrow">Novedades</span>
+          <h1>25 códigos nuevos en catálogo</h1>
+          <p>Nuevas incorporaciones a las líneas de aire, aceite y combustible. Si tu filtro no estaba el mes pasado, fijate ahora.</p>
+          <button class="slide-cta" type="button" data-goto="catalogo">VER CATÁLOGO</button>
+        </article>
+
+        <article class="slide" data-accent="#C61510" data-on="#FFFFFF" hidden>
+          <span class="eyebrow">Logística</span>
+          <h1>Vos pedís, nosotros manejamos</h1>
+          <p>Enviamos a todo el país. El filtro que necesitás llega a tu taller sin que pierdas la mañana saliendo a buscarlo.</p>
+          <button class="slide-cta" type="button" data-goto="contacto">CÓMO COMPRAR</button>
+        </article>
+
+        <article class="slide" data-accent="#2B7FD9" data-on="#FFFFFF" hidden>
+          <span class="eyebrow">Contacto</span>
+          <h1>¿No encontrás tu filtro?</h1>
+          <p>Pasanos el código o los datos del vehículo por WhatsApp y te confirmamos en el momento cuál corresponde.</p>
+          <button class="slide-cta" type="button" data-goto="contacto">ESCRIBINOS</button>
+        </article>
+
+      </div>
+      <div class="slide-nav">
+        <div class="dots" id="dots" role="tablist" aria-label="Slides"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lines">
+    <div class="wrap">
+      <span class="eyebrow">El catálogo</span>
+      <h2>Líneas de producto</h2>
+      <p class="sub">Cada línea tiene su color. Tocá una para ver sus filtros en el catálogo.</p>
+      <div class="grid-4" id="lines">
+        <button class="line" type="button" data-type="aire" style="--c:#2CA861;--cs:#2CA861;--ci:#126636" aria-pressed="false">
+          <svg width="44" height="22" viewBox="0 0 44 22" aria-hidden="true"><polygon points="12,0 40,0 32,10 4,10" fill="#2CA861"></polygon><polygon points="4,12 32,12 24,22 0,22" fill="#126636"></polygon></svg>
+          <span class="name">Filtros de aire</span>
+          <span class="state">97 códigos · 23 con foto</span>
+        </button>
+        <button class="line" type="button" data-type="aceite" style="--c:#FFFFFF;--cs:#1A1A1A;--ci:#1A1A1A" aria-pressed="false">
+          <svg width="44" height="22" viewBox="0 0 44 22" aria-hidden="true"><polygon points="12,0 40,0 32,10 4,10" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="1"></polygon><polygon points="4,12 32,12 24,22 0,22" fill="#DDDFE2" stroke="#1A1A1A" stroke-width="1"></polygon></svg>
+          <span class="name">Filtros de aceite</span>
+          <span class="state">58 códigos · 7 con foto</span>
+        </button>
+        <button class="line" type="button" data-type="combustible" style="--c:#C61510;--cs:#C61510;--ci:#C61510" aria-pressed="false">
+          <svg width="44" height="22" viewBox="0 0 44 22" aria-hidden="true"><polygon points="12,0 40,0 32,10 4,10" fill="#C61510"></polygon><polygon points="4,12 32,12 24,22 0,22" fill="#7E0D0A"></polygon></svg>
+          <span class="name">Filtros de combustible</span>
+          <span class="state">40 códigos · 6 con foto</span>
+        </button>
+        <button class="line" type="button" data-type="habitaculo" style="--c:#2B7FD9;--cs:#2B7FD9;--ci:#17497E" aria-pressed="false">
+          <svg width="44" height="22" viewBox="0 0 44 22" aria-hidden="true"><polygon points="12,0 40,0 32,10 4,10" fill="#2B7FD9"></polygon><polygon points="4,12 32,12 24,22 0,22" fill="#17497E"></polygon></svg>
+          <span class="name">Filtros de habitáculo</span>
+          <span class="state">30 códigos</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="plain">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Productos destacados</h2>
+        <button class="link-green" type="button" data-goto="catalogo">Ver todo el catálogo →</button>
+      </div>
+      <div class="grid" id="featured"></div>
+    </div>
+  </section>
+
+  <section class="band-cream" id="empresa">
+    <div class="wrap">
+      <div class="two-col empresa-col">
+        <div>
+          <span class="label-dark">La empresa</span>
+          <h2>Hechos para marcar<br>la diferencia.</h2>
+        </div>
+        <div class="empresa-texto">
+          <svg class="empresa-marca" viewBox="0 0 44 22" aria-hidden="true">
+            <polygon points="12,0 40,0 32,10 4,10"></polygon>
+            <polygon points="4,12 32,12 24,22 0,22"></polygon>
+          </svg>
+          <p>JED nació con una convicción: la calidad, el precio y el servicio pueden ir de la mano. Desde el primer día elegimos escuchar a nuestros clientes y convertir cada experiencia en una mejora concreta.</p>
+          <p>Esa forma de trabajar nos abrió camino en un mercado de marcas consolidadas. Hoy ofrecemos filtros de excelente calidad, precios competitivos y una atención a la altura de cada cliente.</p>
+          <p>Porque la diferencia está en los detalles, en las decisiones y, sobre todo, en la manera de hacer las cosas.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band-green">
+    <div class="wrap">
+      <div>
+        <h2>¿No encontrás tu filtro?</h2>
+        <p>Pasanos el código o los datos del vehículo y te confirmamos cuál corresponde.</p>
+      </div>
+      <button class="btn-dark" type="button" data-goto="contacto">ESCRIBINOS</button>
+    </div>
+  </section>
+</div>
+
+<!-- ===================== CATÁLOGO ===================== -->
+<div id="view-catalogo" hidden>
+  <div class="type-banner" id="typeBanner" hidden>
+    <div class="wrap">
+      <span class="tb-name" id="tbName"></span>
+      <button class="tb-clear" type="button" id="tbClear">Ver todo el catálogo</button>
+    </div>
+  </div>
+  <section class="vehicle">
+    <div class="wrap">
+      <div class="field">
+        <label for="marca">Marca</label>
+        <select id="marca"><option value="">Todas</option></select>
+      </div>
+      <div class="field">
+        <label for="modelo">Modelo</label>
+        <select id="modelo" disabled><option value="">Elegí una marca</option></select>
+      </div>
+      <div class="field">
+        <label for="motor">Motor</label>
+        <select id="motor" disabled><option value="">Elegí un modelo</option></select>
+      </div>
+      <div class="field" style="flex:2 1 240px;">
+        <label for="codeInput">Código o equivalencia</label>
+        <input id="codeInput" type="search" placeholder="J1210, 04E129620A…"
+               style="font-family:inherit;font-size:15px;padding:11px 12px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);min-width:0;">
+      </div>
+      <button class="btn-dark" id="clearBtn" type="button">Ver todo</button>
+    </div>
+  </section>
+
+  <section class="plain">
+    <div class="wrap">
+      <div id="listView">
+        <div class="results-head">
+          <h2 id="resultsTitle">Catálogo completo</h2>
+          <span class="count" id="count"></span>
+        </div>
+        <div class="grid" id="grid"></div>
+        <div class="empty" id="empty" hidden>
+          <strong>No encontramos ese código</strong>
+          Revisá que esté bien escrito, o escribinos y te confirmamos cuál corresponde.
+        </div>
+      </div>
+      <div id="detailView" hidden></div>
+    </div>
+  </section>
+</div>
+
+<!-- ===================== COMPARAR ===================== -->
+<div id="view-comparar" hidden>
+  <section class="plain">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Comparar filtros</h2>
+      </div>
+      <p class="cmp-intro">Elegí dos códigos y mirá sus aplicaciones y equivalencias enfrentadas. Sirve para confirmar si dos filtros cubren el mismo vehículo, o para encontrar el reemplazo de un código de otra marca.</p>
+
+      <div class="cmp-heads">
+        <div class="cmp-head">
+          <label class="cmp-label" for="cmpA">Producto A</label>
+          <select class="cmp-select" id="cmpA"></select>
+          <div class="cmp-card" id="cmpCardA"></div>
+        </div>
+        <div class="cmp-head">
+          <label class="cmp-label" for="cmpB">Producto B</label>
+          <select class="cmp-select" id="cmpB"></select>
+          <div class="cmp-card" id="cmpCardB"></div>
+        </div>
+      </div>
+
+      <div id="cmpVerdict" class="cmp-verdict" hidden></div>
+      <div class="cmp-table-wrap"><table class="cmp-table" id="cmpTable"></table></div>
+    </div>
+  </section>
+</div>
+
+<!-- ===================== CONTACTO ===================== -->
+<div id="view-contacto" hidden>
+  <section class="plain">
+    <div class="wrap">
+      <div class="two-col">
+        <div>
+          <span class="label-dark">Contacto</span>
+          <h2 style="font-size:30px; margin-top:8px;">Escribinos</h2>
+          <p style="color:#4A4E54; margin-top:12px; max-width:46ch;">¿No encontrás el filtro que buscás o querés confirmar una equivalencia? Mandanos el código o los datos del vehículo y te respondemos con el que corresponde.</p>
+          <svg width="300" height="120" viewBox="0 0 300 120" aria-hidden="true" style="margin-top:20px;">
+            <polygon points="70,5 200,5 130,60 0,60" fill="#2CA861"></polygon>
+            <polygon points="130,65 290,65 220,115 60,115" fill="#126636"></polygon>
+          </svg>
+        </div>
+        <div class="contact-card">
+          <div><div class="k">WhatsApp</div><div class="v"><a href="https://wa.me/5491164408617" target="_blank" rel="noopener">+54 911 6440-8617</a></div></div>
+          <div><div class="k">Mail</div><div class="v"><a href="mailto:juandonato030@gmail.com">juandonato030@gmail.com</a></div></div>
+          <div><div class="k">Instagram</div><div class="v"><a href="https://instagram.com/jed.argentina" target="_blank" rel="noopener">@jed.argentina</a></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-label="Foto ampliada">
+  <div class="zoom-box">
+    <button class="zoom-close" type="button" id="zoomClose" aria-label="Cerrar">&times;</button>
+    <img id="zoomImg" src="" alt="">
+    <div class="zoom-cap"><span class="code" id="zoomCode"></span><span class="hint">Tocá la foto para acercar · Esc para cerrar</span></div>
+  </div>
+</div>
+
+<section class="prefoot" id="prefoot">
+  <div class="prefoot-photo" aria-hidden="true"></div>
+  <div class="prefoot-shade" aria-hidden="true"></div>
+  <div class="prefoot-tex" aria-hidden="true"></div>
+  <div class="wrap">
+    <img class="prefoot-logo" src="images/logo-jed-big.png" alt="JED">
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="f-solo">
+      <div class="f-title">Contacto</div>
+      <p class="f-icons">
+        <a class="icon-link" href="https://wa.me/5491164408617" target="_blank" rel="noopener" aria-label="Escribinos por WhatsApp" title="WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.6a8.1 8.1 0 0 1-8.6 8.3 9 9 0 0 1-3.3-.6L3.5 21l1.4-4.3a8 8 0 0 1-1.4-4.6 8.1 8.1 0 0 1 8.6-8.4 8.2 8.2 0 0 1 8.4 7.9Z"></path></svg></a>
+        <a class="icon-link" href="mailto:juandonato030@gmail.com" aria-label="Escribinos por mail" title="Mail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"></rect><path d="m3.8 7 8.2 5.8L20.2 7"></path></svg></a>
+        <a class="icon-link" href="https://instagram.com/jed.argentina" target="_blank" rel="noopener" aria-label="Seguinos en Instagram" title="Instagram"><span class="ig-glifo" aria-hidden="true"></span></a>
+      </p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const PRODUCTS = [{"code":"J1192","type":"aire","equiv":[{"marca":"Wega","code":"WR-191"},{"marca":"Mann","code":"C 22024"},{"marca":"Wix","code":"WA9763"},{"marca":"Fram","code":"CA 11674"},{"marca":"Mareno","code":"MR381"},{"marca":"Mahle","code":"LX3680"},{"marca":"OEM","code":"1720719"}],"apps":[{"marca":"Ford","modelo":"Ranger","motor":"2.2 / 2.5 / 3.2","desde":2012},{"marca":"Ford","modelo":"Ranger","motor":"3.2 20v 2012","desde":2011}],"medidas":{"lxah":"138 × D122 × ID137"},"forma":"tubular","photo":1},{"code":"J1193","type":"aire","equiv":[{"marca":"Wega","code":"WR-192"},{"marca":"Mann","code":"C 16134/1"},{"marca":"Wix","code":"WA9567"},{"marca":"Fram","code":"CA 10521"},{"marca":"Mareno","code":"MR351"},{"marca":"OEM","code":"1477153"}],"apps":[{"marca":"Ford","modelo":"Focus","motor":"1.6 / 1.8 / 2.0","desde":2004},{"marca":"Ford","modelo":"Focus","motor":"1.6 / 2.0","desde":2013},{"marca":"Ford","modelo":"Kuga","motor":"2.0 / 2.5","desde":2008},{"marca":"Ford","modelo":"Kuga","motor":"1.6 / 2.0","desde":2013}],"medidas":{"lxah":"210 × D133 × ID70"},"forma":"tubular","pronto":1},{"code":"J1210","type":"aire","equiv":[{"marca":"Wega","code":"FAP-2219"},{"marca":"Mann","code":"C 21014"},{"marca":"Wix","code":"WA10549"},{"marca":"Fram","code":"CA 12104"},{"marca":"Mareno","code":"MR403"},{"marca":"OEM","code":"04E129620A"}],"apps":[{"marca":"Volkswagen","modelo":"Fox","motor":"1.6 MSI","desde":2015},{"marca":"Volkswagen","modelo":"Polo","motor":"1.6","desde":2015},{"marca":"Volkswagen","modelo":"Golf","motor":"1.4 / 2.0","desde":2012},{"marca":"Volkswagen","modelo":"Saveiro","motor":"1.6","desde":null},{"marca":"Volkswagen","modelo":"T-Cross","motor":"1.6 16v 110cv MSI","desde":2019},{"marca":"Volkswagen","modelo":"Virtus","motor":"1.0 / 1.4 / 1.6","desde":2018},{"marca":"Volkswagen","modelo":"Suran","motor":"1.6","desde":2007}],"medidas":{"lxah":"208 × 194 × 35"},"forma":"panel"},{"code":"J1803","type":"aire","equiv":[{"marca":"Wega","code":"FAP-2802"},{"marca":"Mann","code":"C 30100"},{"marca":"Wix","code":"WA11149"},{"marca":"Fram","code":"CA 12344"},{"marca":"Mareno","code":"MR432"},{"marca":"OEM","code":"52062431"}],"apps":[{"marca":"Fiat","modelo":"Argo","motor":"1.0 / 1.3 / 1.8","desde":2017},{"marca":"Fiat","modelo":"Cronos","motor":"1.0 / 1.3 / 1.8","desde":2017}],"medidas":{"lxah":"299 × 279 × 36"},"forma":"panel"},{"code":"J1820","type":"aire","equiv":[{"marca":"Wega","code":"FAP-2829"},{"marca":"Mann","code":"C 30904"},{"marca":"Wix","code":"WA11150"},{"marca":"Fram","code":"CA 12342"},{"marca":"Mareno","code":"MR431"},{"marca":"OEM","code":"52046268"}],"apps":[{"marca":"Fiat","modelo":"Argo","motor":"1.0 / 1.3 / 1.8","desde":2017},{"marca":"Fiat","modelo":"Cronos","motor":"1.0 / 1.3 / 1.8","desde":2017},{"marca":"Fiat","modelo":"Uno","motor":"1.0 / 1.3 / 1.4","desde":2010},{"marca":"Fiat","modelo":"Strada","motor":"1.3 / 1.4","desde":2014},{"marca":"Fiat","modelo":"Pulse","motor":"1.0 / 1.3","desde":2022}],"medidas":{"lxah":"304 × 232 × 40"},"forma":"panel","photo":1},{"code":"J1828","type":"aire","equiv":[{"marca":"Wega","code":"FAP-2827"},{"marca":"Mann","code":"C 2256"},{"marca":"Wix","code":"WA10038"},{"marca":"Fram","code":"CA 5496"},{"marca":"Mareno","code":"MR152"},{"marca":"Mahle","code":"LX523"},{"marca":"OEM","code":"93183041"}],"apps":[{"marca":"Chevrolet","modelo":"Agile","motor":"1.4","desde":null},{"marca":"Chevrolet","modelo":"Corsa","motor":"1.0 /1.4 / 1.6","desde":null}],"medidas":{"lxah":"208 × 166 × 38"},"forma":"panel","photo":1},{"code":"J1829","type":"aire","equiv":[{"marca":"Wega","code":"Fap-2838"},{"marca":"OEM","code":"51817839"}],"apps":[],"medidas":{"lxah":"239 × 170 × 31"},"forma":"panel"},{"code":"J1832","type":"aire","equiv":[{"marca":"Wega","code":"FAP-2831"},{"marca":"Mann","code":"C 2585"},{"marca":"Wix","code":"WA48010"},{"marca":"Fram","code":"CA 5627"},{"marca":"Mareno","code":"MR171"},{"marca":"Mahle","code":"LX908"},{"marca":"OEM","code":"46420988"}],"apps":[{"marca":"Fiat","modelo":"Palio","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Siena","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Strada","motor":"1.3 / 1.4","desde":null},{"marca":"Fiat","modelo":"Strada","motor":"1.7d / 1.8","desde":null},{"marca":"Fiat","modelo":"Idea","motor":"1.4 / 1.8","desde":2006}],"medidas":{"lxah":"247 × 197 × 37"},"forma":"panel","photo":1},{"code":"J1835","type":"aire","equiv":[{"marca":"Wega","code":"FAP-2834"},{"marca":"Mann","code":"C 31028"},{"marca":"Fram","code":"CA 12639"},{"marca":"Mareno","code":"MR504"},{"marca":"OEM","code":"68377763AA"}],"apps":[{"marca":"Fiat","modelo":"Toro","motor":"1.3 / 1.8 / 2.0","desde":null},{"marca":"Jeep","modelo":"Renegade","motor":"1.3 Turbo 4x2 / 4x4","desde":2022},{"marca":"Jeep","modelo":"Compass","motor":"1.3 185cv","desde":2021}],"medidas":{"lxah":"306 × 154 × 44"},"forma":"panel","pronto":1},{"code":"J1841","type":"aire","equiv":[{"marca":"Wega","code":"FAP-2840"},{"marca":"Mann","code":"C 2693"},{"marca":"Wix","code":"WA10508"},{"marca":"Fram","code":"CA 8736"},{"marca":"Mareno","code":"MR251"},{"marca":"Mahle","code":"LX1213"},{"marca":"OEM","code":"XS5X9601DA"}],"apps":[{"marca":"Ford","modelo":"Ka","motor":"1.0 / 1.3 / 1.6 97","desde":null},{"marca":"Ford","modelo":"Ka","motor":"1.0 / 1.6","desde":2008}],"medidas":{"lxah":"257 × 218 × 37"},"forma":"panel","pronto":1},{"code":"J2234","type":"aire","equiv":[{"marca":"Wega","code":"Fap-3233"},{"marca":"OEM","code":"26241944"}],"apps":[{"marca":"Chevrolet","modelo":"Onix","motor":"1.0 / 1.2 / 1.4","desde":2019},{"marca":"Chevrolet","modelo":"Tracker","motor":"1.0 / 1.2","desde":2020}],"medidas":{"lxah":"230 × 170/113 × 50"},"forma":"panel","photo":1},{"code":"J2260","type":"aire","equiv":[{"marca":"Wega","code":"FAP-3269"},{"marca":"Mann","code":"C 24028/1"},{"marca":"Wix","code":"WA48555"},{"marca":"Fram","code":"CA 11222"},{"marca":"Mareno","code":"MR383"},{"marca":"Mahle","code":"LX1997"},{"marca":"OEM","code":"96950990"}],"apps":[{"marca":"Chevrolet","modelo":"Onix","motor":"1.0 / 1.4","desde":2013},{"marca":"Chevrolet","modelo":"Prisma","motor":"1.4","desde":2013},{"marca":"Chevrolet","modelo":"Spin TD LTZ","motor":"1.3 D 75cv","desde":2013},{"marca":"Chevrolet","modelo":"Spin","motor":"1.8 8V","desde":2012},{"marca":"Chevrolet","modelo":"Sonic","motor":"1.6L 115cv","desde":2012}],"medidas":{"lxah":"240 × 172 × 50"},"forma":"panel"},{"code":"J2261","type":"aire","equiv":[{"marca":"Wega","code":"FAP-3260"},{"marca":"Mann","code":"C 27107"},{"marca":"Wix","code":"WA9653"},{"marca":"Fram","code":"CA 10880"},{"marca":"Mareno","code":"MR421"},{"marca":"OEM","code":"13272719"}],"apps":[{"marca":"Chevrolet","modelo":"Cruze","motor":"1.8 / 2.0","desde":null}],"medidas":{"lxah":"267 × 262 × 32"},"forma":"panel","pronto":1},{"code":"J2262","type":"aire","equiv":[{"marca":"Wega","code":"FAP-3261"},{"marca":"Mann","code":"C 26106"},{"marca":"Wix","code":"WA9654"},{"marca":"Fram","code":"CA 10879"},{"marca":"Mareno","code":"MR374"},{"marca":"OEM","code":"13272717"}],"apps":[{"marca":"Chevrolet","modelo":"Cruze","motor":"1.8 / 2.0","desde":null}],"medidas":{"lxah":"255 × 248 × 35"},"forma":"panel","pronto":1},{"code":"J2269","type":"aire","equiv":[{"marca":"Wega","code":"Fap-3268"},{"marca":"OEM","code":"9117557"}],"apps":[],"medidas":{"lxah":"295 × 235 × 41"},"forma":"panel"},{"code":"J2271","type":"aire","equiv":[{"marca":"Wega","code":"Fap-3270"},{"marca":"OEM","code":"95021102"}],"apps":[{"marca":"Chevrolet","modelo":"Tracker","motor":"1.8","desde":2013}],"medidas":{"lxah":"233 × 161 × 57"},"forma":"panel"},{"code":"J2273","type":"aire","equiv":[{"marca":"Wega","code":"Fap-3272"},{"marca":"OEM","code":"1444G9"}],"apps":[{"marca":"Peugeot","modelo":"206","motor":"1.4","desde":null},{"marca":"Peugeot","modelo":"Partner","motor":"1.9d 97","desde":null}],"medidas":{"lxah":"209 × 171 × 42"},"forma":"panel","photo":1},{"code":"J2280","type":"aire","equiv":[{"marca":"Wega","code":"FAP-3289"},{"marca":"Mann","code":"C 1944"},{"marca":"Wix","code":"WA48450"},{"marca":"Fram","code":"CA 5981"},{"marca":"Mareno","code":"MR308"},{"marca":"Mahle","code":"LX1315"},{"marca":"OEM","code":"93260511"}],"apps":[{"marca":"Chevrolet","modelo":"Celta","motor":"1.4","desde":null},{"marca":"Chevrolet","modelo":"Prisma","motor":"1.4","desde":2011}],"medidas":{"lxah":"185 × 134 × 40"},"forma":"panel","pronto":1},{"code":"J2286","type":"aire","equiv":[{"marca":"Wega","code":"FAP-3285"},{"marca":"Mann","code":"C 27009"},{"marca":"Wix","code":"WA9766"},{"marca":"Fram","code":"CA 11503"},{"marca":"Mareno","code":"MR433"},{"marca":"OEM","code":"04E129620"}],"apps":[{"marca":"Volkswagen","modelo":"Polo","motor":"1.6","desde":2015},{"marca":"Volkswagen","modelo":"Vento","motor":"1.4 /1.9 /2.0 / 2.5","desde":null},{"marca":"Volkswagen","modelo":"Golf","motor":"1.4 / 2.0","desde":2012},{"marca":"Volkswagen","modelo":"Taos 250TSI","motor":"1.4 150cv TSI","desde":2021},{"marca":"Volkswagen","modelo":"Tiguan Allspace","motor":"1.4 TSI 150cv","desde":2018},{"marca":"Volkswagen","modelo":"T-Cross","motor":"1.4 16v 150cv","desde":2019},{"marca":"Volkswagen","modelo":"Virtus","motor":"1.0 / 1.4 / 1.6","desde":2018},{"marca":"Audi","modelo":"A1","motor":"1.0/ 1.4/ 1.5/ 1.8","desde":2016},{"marca":"Audi","modelo":"A3","motor":"2.0 / 1.4","desde":2013},{"marca":"Audi","modelo":"Q2","motor":"1.4 / 2.0","desde":2016},{"marca":"Audi","modelo":"Q3","motor":"1.4","desde":2016}],"medidas":{"lxah":"269 × 191 × 31"},"forma":"panel","photo":1},{"code":"J2287","type":"aire","equiv":[{"marca":"Wega","code":"FAP-3286"},{"marca":"Mann","code":"C 24034"},{"marca":"Wix","code":"WA10513"},{"marca":"Fram","code":"CA 10891"},{"marca":"Mareno","code":"MR383P"},{"marca":"OEM","code":"94757663"}],"apps":[{"marca":"Chevrolet","modelo":"Onix","motor":"1.0 / 1.4","desde":2013},{"marca":"Chevrolet","modelo":"Prisma","motor":"1.4","desde":2013},{"marca":"Chevrolet","modelo":"Spin TD LTZ","motor":"1.3 D 75cv","desde":2013},{"marca":"Chevrolet","modelo":"Spin","motor":"1.8 8V","desde":2012},{"marca":"Chevrolet","modelo":"Sonic","motor":"1.6L 115cv","desde":2012}],"medidas":{"lxah":"242 × 171 × 53"},"forma":"panel","photo":1},{"code":"J2288","type":"aire","equiv":[{"marca":"Wega","code":"FAP-3287"},{"marca":"Mann","code":"C 2998/5"},{"marca":"Wix","code":"WA6688"},{"marca":"Fram","code":"CA 9519"},{"marca":"Mareno","code":"MR309"},{"marca":"Mahle","code":"LX977"},{"marca":"OEM","code":"36198620"}],"apps":[{"marca":"Volkswagen","modelo":"Fox","motor":"1.6","desde":2004},{"marca":"Volkswagen","modelo":"Saveiro","motor":"1.6","desde":null},{"marca":"Volkswagen","modelo":"Caddy","motor":"1.6 / 1.9d","desde":null},{"marca":"Volkswagen","modelo":"Suran","motor":"1.6","desde":2007},{"marca":"Audi","modelo":"A3","motor":"1.6","desde":2004}],"medidas":{"lxah":"288 × 188 × 42"},"forma":"panel"},{"code":"J2289","type":"aire","equiv":[{"marca":"Wega","code":"Fap-3288"},{"marca":"OEM","code":"04C129620C"}],"apps":[{"marca":"Volkswagen","modelo":"UP","motor":"1.0","desde":null},{"marca":"Volkswagen","modelo":"Virtus","motor":"1.0 / 1.4 / 1.6","desde":2018}],"medidas":{"lxah":"289 × 170-35"},"forma":"panel","photo":1},{"code":"J2590","type":"aire","equiv":[{"marca":"Wega","code":"Fap-3599"},{"marca":"OEM","code":"04C129620A"}],"apps":[{"marca":"Volkswagen","modelo":"UP","motor":"1.0","desde":null},{"marca":"Volkswagen","modelo":"Nivus","motor":"1.0 Turbo TSI 128cv","desde":2020},{"marca":"Volkswagen","modelo":"T-Cross","motor":"1.0 12v 128cv","desde":2019},{"marca":"Audi","modelo":"A1","motor":"1.0 / 1.4 / 1.5 / 1.8","desde":2016}],"medidas":{"lxah":"215 × 268 × 30"},"forma":"panel","photo":1},{"code":"J2603","type":"aire","equiv":[{"marca":"Wega","code":"FAP-3602"},{"marca":"Mann","code":"C 29108"},{"marca":"Wix","code":"WA10537"},{"marca":"Fram","code":"CA 5513N"},{"marca":"Mareno","code":"MR186"},{"marca":"Mahle","code":"LX909"},{"marca":"OEM","code":"928F9601BB"}],"apps":[{"marca":"Volkswagen","modelo":"Gol","motor":"1.0 /1.6 /1.8 /1.9 /2.0","desde":null},{"marca":"Volkswagen","modelo":"Saveiro","motor":"1.6","desde":null},{"marca":"Volkswagen","modelo":"Caddy","motor":"1.6 / 1.9d","desde":null}],"medidas":{"lxah":"280 × 160 × 47"},"forma":"panel"},{"code":"J2611","type":"aire","equiv":[{"marca":"Wega","code":"Fap-3610"},{"marca":"OEM","code":"98AB9601"}],"apps":[{"marca":"Ford","modelo":"Focus","motor":"1.6 / 1.8 / 2.0 98","desde":null},{"marca":"Ford","modelo":"Focus","motor":"1.6 / 1.8 / 2.0","desde":2004}],"medidas":{"lxah":"266 × 148 × 46"},"forma":"panel","photo":1},{"code":"J3034","type":"aire","equiv":[{"marca":"Wega","code":"FAP-4033"},{"marca":"Mann","code":"C 2496"},{"marca":"Wix","code":"WA10536"},{"marca":"Fram","code":"CA 5325"},{"marca":"Mareno","code":"MR018"},{"marca":"Mahle","code":"LX907"},{"marca":"OEM","code":"7722936"}],"apps":[{"marca":"Fiat","modelo":"Duna","motor":"1,3i 99","desde":null},{"marca":"Fiat","modelo":"Duna1,6 Tipo 92","motor":"","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.0 / 1.1","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.3d / 1.3 Fire","desde":null},{"marca":"Fiat","modelo":"Fiorino","motor":"1.4 Fire","desde":null}],"medidas":{"lxah":"246 × 182 × 45"},"forma":"panel"},{"code":"J3038","type":"aire","equiv":[{"marca":"Wega","code":"Fap-4037"},{"marca":"OEM","code":"144486"}],"apps":[],"medidas":{"lxah":"302 × 103 × 50"},"forma":"panel"},{"code":"J3042","type":"aire","equiv":[{"marca":"Wega","code":"FAP-4041"},{"marca":"Mann","code":"C 26135"},{"marca":"Wix","code":"WA10476"},{"marca":"Fram","code":"CA 11952"},{"marca":"Mareno","code":"MR397"},{"marca":"OEM","code":"178010Y040"}],"apps":[{"marca":"Toyota","modelo":"Etios","motor":"1.5","desde":null},{"marca":"Toyota","modelo":"Yaris","motor":"","desde":null}],"medidas":{"lxah":"256 × 124 × 38"},"forma":"panel"},{"code":"J3044","type":"aire","equiv":[{"marca":"Wega","code":"FAP-4043"},{"marca":"Mann","code":"C 34007"},{"marca":"Wix","code":"WA9782"},{"marca":"Fram","code":"CA 11493"},{"marca":"Mareno","code":"MR409"},{"marca":"Mahle","code":"LX4163"},{"marca":"OEM","code":"178010Y020"}],"apps":[{"marca":"Toyota","modelo":"Etios","motor":"1.5","desde":null},{"marca":"Toyota","modelo":"Yaris","motor":"","desde":null}],"medidas":{"lxah":"340 × 168 × 38"},"forma":"panel","photo":1},{"code":"J3046","type":"aire","equiv":[{"marca":"Wega","code":"FAP-4045"},{"marca":"Mann","code":"C 37153"},{"marca":"Wix","code":"WA42472"},{"marca":"Fram","code":"CA 5827"},{"marca":"Mareno","code":"MR253"},{"marca":"Mahle","code":"LX684"},{"marca":"OEM","code":"1J0129620"}],"apps":[{"marca":"Volkswagen","modelo":"Bora","motor":"1.8t","desde":null},{"marca":"Volkswagen","modelo":"Bora","motor":"2.0","desde":null},{"marca":"Volkswagen","modelo":"Bora","motor":"1.9tdi","desde":null},{"marca":"Volkswagen","modelo":"Golf","motor":"1.6 / 1.8 / 2.0","desde":2000},{"marca":"Audi","modelo":"A3","motor":"1.6 / 1.8","desde":1999}],"medidas":{"lxah":"365 × 186 × 50"},"forma":"panel","photo":1},{"code":"J3047","type":"aire","equiv":[{"marca":"Wega","code":"FAP-4046"},{"marca":"Mann","code":"C 31003/1"},{"marca":"Wix","code":"WA48110"},{"marca":"Fram","code":"CA 10696"},{"marca":"Mareno","code":"MR355"},{"marca":"OEM","code":"2H0129620"}],"apps":[{"marca":"Volkswagen","modelo":"Amarok","motor":"2.0 / 3.0","desde":null}],"medidas":{"lxah":"313 × 259 × 59"},"forma":"panel"},{"code":"J3055/1","type":"aire","equiv":[{"marca":"Wega","code":"FAP-4054/2"},{"marca":"Mann","code":"C 4371"},{"marca":"Wix","code":"WA48960"},{"marca":"Fram","code":"CA 10237"},{"marca":"Mareno","code":"MR326"},{"marca":"OEM","code":"1444FE"}],"apps":[{"marca":"Peugeot","modelo":"207","motor":"1.4 / 1.6","desde":2008},{"marca":"Peugeot","modelo":"208","motor":"1.5","desde":2013},{"marca":"Peugeot","modelo":"307","motor":"1.6 16v 110cv","desde":2001},{"marca":"Peugeot","modelo":"307","motor":"2.0 16v 138cv","desde":2001},{"marca":"Citroen","modelo":"C4","motor":"1.6","desde":2008}],"medidas":{"lxah":"443 × 95 × 55"},"forma":"panel"},{"code":"J3055/2","type":"aire","equiv":[{"marca":"Wega","code":"FAP-4054/3"},{"marca":"Mann","code":"C 4371/1"},{"marca":"Wix","code":"WA9503"},{"marca":"Fram","code":"CA 10788"},{"marca":"OEM","code":"1444VK"}],"apps":[{"marca":"Peugeot","modelo":"207","motor":"1.4 / 1.6","desde":2008},{"marca":"Peugeot","modelo":"208","motor":"1.5","desde":2013},{"marca":"Peugeot","modelo":"307","motor":"1.6 16v 110cv","desde":2001},{"marca":"Peugeot","modelo":"307","motor":"2.0 16v 138cv","desde":2001},{"marca":"Citroen","modelo":"C4","motor":"1.6","desde":2008}],"medidas":{"lxah":"425 × 95 × 55"},"forma":"panel","photo":1},{"code":"J3056","type":"aire","equiv":[{"marca":"Wega","code":"FAP-4055"},{"marca":"Mann","code":"C 3087"},{"marca":"Wix","code":"WA6738"},{"marca":"Fram","code":"CA 9572"},{"marca":"Mareno","code":"MR291"},{"marca":"Mahle","code":"LX1282"},{"marca":"OEM","code":"1147681"}],"apps":[{"marca":"Ford","modelo":"Fiesta","motor":"1.4 / 1.6","desde":2002},{"marca":"Peugeot","modelo":"207","motor":"1.4 / 1.6","desde":2008},{"marca":"Citroen","modelo":"C3","motor":"1.4 / 1.4 HDI","desde":2003},{"marca":"Citroen","modelo":"Xsara","motor":"1.4 HDI 70cv - 2005","desde":2003}],"medidas":{"lxah":"383 × 140 × 46"},"forma":"panel"},{"code":"J3071","type":"aire","equiv":[{"marca":"Wega","code":"Fap-4070"},{"marca":"OEM","code":"9678335980"}],"apps":[{"marca":"Peugeot","modelo":"208","motor":"1.2 / 1.6","desde":2020}],"medidas":{"lxah":"351 × 136 × 44"},"forma":"panel"},{"code":"J3804","type":"aire","equiv":[{"marca":"Wega","code":"Fap-4803"},{"marca":"OEM","code":"35133843"}],"apps":[],"medidas":{"lxah":"334 × 134 × 57"},"forma":"panel"},{"code":"J3812","type":"aire","equiv":[{"marca":"Wega","code":"Fap-4811"},{"marca":"OEM","code":"9809643880"}],"apps":[{"marca":"Peugeot","modelo":"208","motor":"1.2 / 1.6","desde":2020},{"marca":"Citroen","modelo":"C3","motor":"1.2","desde":2016}],"medidas":{"lxah":"237 × 121 × 63"},"forma":"panel","photo":1},{"code":"J3866","type":"aire","equiv":[{"marca":"Wega","code":"Fap-4865"},{"marca":"OEM","code":"1444H0"}],"apps":[{"marca":"Peugeot","modelo":"206","motor":"1.6 / 1.8 / 1.9 / 2.0","desde":null},{"marca":"Peugeot","modelo":"Partner","motor":"1.9d 97","desde":null},{"marca":"Citroen","modelo":"Xsara","motor":"1.9d 8v 68cv 98 01","desde":null},{"marca":"Citroen","modelo":"Xsara","motor":"1.9d 8v 71cv","desde":2003},{"marca":"Citroen","modelo":"Xsara","motor":"2.0 16v 137cv","desde":2001},{"marca":"Citroen","modelo":"Xsara Picasso","motor":"1.6i","desde":2000},{"marca":"Citroen","modelo":"Xsara Picasso","motor":"2.0 16v","desde":2001}],"medidas":{"lxah":"206 × 170 × 58"},"forma":"panel"},{"code":"J3873","type":"aire","equiv":[{"marca":"Wega","code":"FAP-4872"},{"marca":"Mann","code":"C 3875"},{"marca":"Wix","code":"WA9425"},{"marca":"Fram","code":"CA 10314"},{"marca":"Mareno","code":"MR296"},{"marca":"Mahle","code":"LX1849"},{"marca":"OEM","code":"1654600QAS"}],"apps":[{"marca":"Renault","modelo":"Clio","motor":"1.2 / 1.5","desde":2005},{"marca":"Renault","modelo":"Clio","motor":"1.5","desde":2012},{"marca":"Renault","modelo":"Clio","motor":"1.0 / 1.2 / 1.6","desde":2012},{"marca":"Renault","modelo":"Logan","motor":"1.5dci","desde":2007},{"marca":"Renault","modelo":"Sandero","motor":"","desde":2008},{"marca":"Renault","modelo":"Kangoo","motor":"1.4 / 1.5 / 1.6 98","desde":null},{"marca":"Renault","modelo":"Kangoo","motor":"1.5 / 1.6","desde":2009},{"marca":"Renault","modelo":"Symbol","motor":"1.5 dCi 65cv","desde":2009}],"medidas":{"lxah":"376 × 83 × 74"},"forma":"panel","photo":1},{"code":"J3873/1","type":"aire","equiv":[{"marca":"Wega","code":"FAP-4872/1"},{"marca":"Mann","code":"C 3366"},{"marca":"Wix","code":"WA9496"},{"marca":"Fram","code":"CA 9937"},{"marca":"Mareno","code":"MR314"},{"marca":"Mahle","code":"LX1563"},{"marca":"OEM","code":"7701059409"}],"apps":[{"marca":"Renault","modelo":"Clio","motor":"1.0 / 1.2 / 1.6","desde":2012}],"medidas":{"lxah":"358 × 82 × 59"},"forma":"panel","pronto":1},{"code":"J3874","type":"aire","equiv":[{"marca":"Wega","code":"FAP-4873"},{"marca":"Mann","code":"C 3485/1"},{"marca":"Wix","code":"WA10440"},{"marca":"Fram","code":"CA 9315"},{"marca":"Mareno","code":"MR313"},{"marca":"Mahle","code":"LX1257"},{"marca":"OEM","code":"1444EF"}],"apps":[{"marca":"Peugeot","modelo":"208","motor":"1.6","desde":2013},{"marca":"Peugeot","modelo":"—","motor":"1.6","desde":2008},{"marca":"Peugeot","modelo":"308","motor":"1.6","desde":2012},{"marca":"Peugeot","modelo":"Partner","motor":"1.4 / 1.6 / 1.8","desde":2001},{"marca":"Peugeot","modelo":"Partner","motor":"1.4 / 1.6","desde":2011},{"marca":"Citroen","modelo":"Berlingo","motor":"1.4 98","desde":null},{"marca":"Citroen","modelo":"Berlingo","motor":"1.6","desde":2003},{"marca":"Citroen","modelo":"Berlingo","motor":"1.4 / 1.6","desde":2010},{"marca":"Citroen","modelo":"C3","motor":"1.4 / 1.4 HDI","desde":2003},{"marca":"Citroen","modelo":"C3","motor":"1.6","desde":2003},{"marca":"Citroen","modelo":"C3","motor":"1.5 / 1.6","desde":2012},{"marca":"Citroen","modelo":"C3","motor":"1.0","desde":2015},{"marca":"Citroen","modelo":"Xsara Picasso","motor":"1.6i 16v 110cv","desde":2007}],"medidas":{"lxah":"335 × 102 × 58"},"forma":"panel"},{"code":"J3893","type":"aire","equiv":[{"marca":"Wega","code":"FAP-4892"},{"marca":"Mann","code":"C 3585"},{"marca":"Wix","code":"WA9663"},{"marca":"Fram","code":"CA 11072"},{"marca":"Mareno","code":"MR373"},{"marca":"OEM","code":"1444TV"}],"apps":[{"marca":"Peugeot","modelo":"207","motor":"1.6 / 1.6 HDI","desde":2010},{"marca":"Peugeot","modelo":"208","motor":"1.6 HDI","desde":2013},{"marca":"Peugeot","modelo":"308","motor":"1.6","desde":2012},{"marca":"Peugeot","modelo":"4008","motor":"1.6 /1.8 / 2.0","desde":null},{"marca":"Peugeot","modelo":"408","motor":"1.6 / 2.0","desde":null},{"marca":"Peugeot","modelo":"Partner","motor":"1.4 / 1.6","desde":2011},{"marca":"Citroen","modelo":"Berlingo","motor":"1.4 / 1.6","desde":2010},{"marca":"Citroen","modelo":"C3","motor":"1.0","desde":2015},{"marca":"Citroen","modelo":"C4","motor":"1.6","desde":2008},{"marca":"Citroen","modelo":"Grand Picasso","motor":"1.6 / 2.0","desde":2013}],"medidas":{"lxah":"345 × 206 × 51"},"forma":"panel","photo":1},{"code":"J3896","type":"aire","equiv":[{"marca":"Wega","code":"Fap-4895"},{"marca":"OEM","code":"9835123980"}],"apps":[{"marca":"Peugeot","modelo":"208","motor":"1.2 / 1.6","desde":2020}],"medidas":{"lxah":"360 × 95 × 80"},"forma":"panel","photo":1},{"code":"J4219","type":"aire","equiv":[{"marca":"Wega","code":"Fap-5218"},{"marca":"OEM","code":"165469905R"}],"apps":[{"marca":"Renault","modelo":"Kwid","motor":"1.0","desde":null}],"medidas":{"lxah":"253 × 174 × 36"},"forma":"panel"},{"code":"J5009","type":"aire","equiv":[{"marca":"Wega","code":"FAP-6000"},{"marca":"Mann","code":"C 36005"},{"marca":"Wix","code":"CA 10227"},{"marca":"Fram","code":"WA48820"},{"marca":"Mareno","code":"MR343"},{"marca":"Mahle","code":"LX3354"},{"marca":"OEM","code":"1444SP"}],"apps":[{"marca":"Peugeot","modelo":"207","motor":"1.4 / 1.6","desde":2008}],"medidas":{"lxah":"354 × 101 × 67"},"forma":"panel","pronto":1},{"code":"J5014","type":"aire","equiv":[{"marca":"Wega","code":"Fap-6013"},{"marca":"OEM","code":"1444RX"}],"apps":[{"marca":"Peugeot","modelo":"208","motor":"1.6 thp","desde":2013},{"marca":"Peugeot","modelo":"—","motor":"1.6","desde":2008},{"marca":"Peugeot","modelo":"3008","motor":"1.6 / 2.0","desde":null},{"marca":"Peugeot","modelo":"308","motor":"1.6 thp 2.0","desde":2012},{"marca":"Peugeot","modelo":"408","motor":"1.6 / 2.0","desde":null},{"marca":"Citroen","modelo":"C3","motor":"1.5 / 1.6","desde":2012},{"marca":"Citroen","modelo":"C4","motor":"1.6 / 2.0","desde":2013}],"medidas":{"lxah":"362 × 146 × 44"},"forma":"panel"},{"code":"J6008","type":"aire","equiv":[{"marca":"Wega","code":"FAP-7007"},{"marca":"Mann","code":"C 2295/2"},{"marca":"Wix","code":"WA48045"},{"marca":"Fram","code":"CA 9410"},{"marca":"Mareno","code":"MR334"},{"marca":"Mahle","code":"LX998"},{"marca":"OEM","code":"5Z0129620"}],"apps":[{"marca":"Volkswagen","modelo":"Fox","motor":"1.6","desde":2008},{"marca":"Volkswagen","modelo":"Gol Trend","motor":"","desde":2008},{"marca":"Volkswagen","modelo":"Voyage","motor":"1.6","desde":2008},{"marca":"Volkswagen","modelo":"Saveiro","motor":"1.6","desde":null},{"marca":"Volkswagen","modelo":"Suran","motor":"1.6","desde":2007}],"medidas":{"lxah":"217 × 222 × 58"},"forma":"panel"},{"code":"J6010","type":"aire","equiv":[{"marca":"Wega","code":"Fap-7019"},{"marca":"OEM","code":"2066235"}],"apps":[{"marca":"Ford","modelo":"Ecosport","motor":"1.5 / 2.0","desde":2017},{"marca":"Ford","modelo":"Ka","motor":"1.5","desde":2016}],"medidas":{"lxah":"216/174 × 162 × 61"},"forma":"panel","photo":1},{"code":"J6022","type":"aire","equiv":[{"marca":"Wega","code":"FAP-7021"},{"marca":"Mann","code":"C 34001"},{"marca":"Wix","code":"WA11767"},{"marca":"OEM","code":"2562972"}],"apps":[{"marca":"Ford","modelo":"Ranger","motor":"2.2 / 3.2","desde":2021},{"marca":"Ford","modelo":"Ranger","motor":"2.0 / 3.0","desde":2023}],"medidas":{"lxah":"337/234 × 197 × 54.5"},"forma":"penel","photo":1},{"code":"J7002","type":"aire","equiv":[{"marca":"Wega","code":"FAP-8001"},{"marca":"Mann","code":"C 21001"},{"marca":"Wix","code":"WA9875"},{"marca":"Mareno","code":"MR438"},{"marca":"OEM","code":"165464JM1C"}],"apps":[{"marca":"Renault","modelo":"Alaskan","motor":"2.3","desde":2020},{"marca":"Nissan","modelo":"Frontier","motor":"2.3","desde":2018}],"medidas":{"lxah":"204 × 256 × 52"},"forma":"panel","pronto":1},{"code":"J7521","type":"aire","equiv":[{"marca":"Wega","code":"FAP-8520"},{"marca":"Mareno","code":"MR478"},{"marca":"OEM","code":"5339890"}],"apps":[{"marca":"Ford","modelo":"Ranger Raptor","motor":"2,0 Panther Bi-Turbo 213CV","desde":2020}],"medidas":{"lxah":"299 × 239 × 50"},"forma":"panel","pronto":1},{"code":"J8004","type":"aire","equiv":[{"marca":"Wega","code":"FAP-9003"},{"marca":"Mann","code":"C 4151"},{"marca":"Wix","code":"WA10512"},{"marca":"Fram","code":"CA 9511"},{"marca":"Mareno","code":"MR297"},{"marca":"Mahle","code":"LX1597"},{"marca":"OEM","code":"2N1U9601BD"}],"apps":[{"marca":"Ford","modelo":"Ecosport","motor":"1.6 Zetec","desde":2003},{"marca":"Ford","modelo":"Fiesta","motor":"1.4 / 1.6","desde":2002},{"marca":"Ford","modelo":"Ka","motor":"1.0 / 1.6","desde":2008},{"marca":"Citroen","modelo":"Berlingo","motor":"1.4","desde":2003}],"medidas":{"lxah":"412 × 129 × 32"},"forma":"panel"},{"code":"J8013","type":"aire","equiv":[{"marca":"Wega","code":"Fap-9012"},{"marca":"OEM","code":"1444RJ"}],"apps":[{"marca":"Citroen","modelo":"Berlingo","motor":"1.6","desde":2017}],"medidas":{"lxah":"493 × 84 × 58"},"forma":"panel"},{"code":"J8014","type":"aire","equiv":[{"marca":"Wega","code":"Fap-9013"},{"marca":"OEM","code":"1444FK"}],"apps":[],"medidas":{"lxah":"248 × 185 × 65"},"forma":"penel"},{"code":"J8016","type":"aire","equiv":[{"marca":"Wega","code":"Fap-9015"},{"marca":"OEM","code":"55208286"}],"apps":[],"medidas":{"lxah":"295 × 193 × 35.5"},"forma":"penel"},{"code":"J8028","type":"aire","equiv":[{"marca":"Wega","code":"Fap-9027"},{"marca":"OEM","code":"1444TJ"}],"apps":[{"marca":"Peugeot","modelo":"307","motor":"1.6 HDI 110","desde":2005},{"marca":"Peugeot","modelo":"307","motor":"1.6 16v 110cv","desde":2001},{"marca":"Peugeot","modelo":"Partner","motor":"1.6 HDI","desde":2008},{"marca":"Peugeot","modelo":"Berlingo","motor":"1.4 / 1.6","desde":2010},{"marca":"Citroen","modelo":"C3","motor":"1.0","desde":2015}],"medidas":{"lxah":"315 × 113 × 56"},"forma":"penel"},{"code":"J8055","type":"aire","equiv":[{"marca":"Wega","code":"FAP-9054"},{"marca":"Mann","code":"C 29003"},{"marca":"Wix","code":"WA10506"},{"marca":"Fram","code":"CA 11104"},{"marca":"Mareno","code":"MR362"},{"marca":"OEM","code":"51854598"}],"apps":[{"marca":"Fiat","modelo":"Mobi","motor":"1.0","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.0 / 1.3 / 1.4","desde":2010},{"marca":"Fiat","modelo":"Fiorino","motor":"1.4","desde":2014},{"marca":"Fiat","modelo":"Strada","motor":"1.3 / 1.4","desde":2014}],"medidas":{"lxah":"283 × 109 × 70"},"forma":"panel","photo":1},{"code":"J8076","type":"aire","equiv":[{"marca":"Wega","code":"FAP-9075"},{"marca":"Mann","code":"C 28043"},{"marca":"Wix","code":"WA9845"},{"marca":"OEM","code":"5Q0129620E"}],"apps":[{"marca":"Volkswagen","modelo":"Nivus","motor":"1.0 170cv 200TSI","desde":2020}],"medidas":{"lxah":"276 × 170 × 49"},"forma":"panel","pronto":1},{"code":"J8122","type":"aire","equiv":[{"marca":"Wega","code":"FAP-9121"},{"marca":"Mann","code":"C 49630"},{"marca":"Wix","code":"WA10455"},{"marca":"Fram","code":"CA 11112"},{"marca":"Mareno","code":"MR364"},{"marca":"OEM","code":"51857956"}],"apps":[{"marca":"Fiat","modelo":"Punto","motor":"","desde":null},{"marca":"Fiat","modelo":"Siena","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Idea","motor":"1.6","desde":2010}],"medidas":{"lxah":"359 × 211 × 50"},"forma":"panel","pronto":1},{"code":"J8274","type":"aire","equiv":[{"marca":"Wega","code":"FAP-9273"},{"marca":"Mann","code":"C 1858/1"},{"marca":"Wix","code":"WA48900"},{"marca":"Fram","code":"CA 8964"},{"marca":"Mareno","code":"MR263"},{"marca":"Mahle","code":"LX773"},{"marca":"OEM","code":"225241229"}],"apps":[{"marca":"Renault","modelo":"Clio","motor":"1.6","desde":2000},{"marca":"Renault","modelo":"Duster","motor":"1.3 / 1.6 / 2.0","desde":null},{"marca":"Renault","modelo":"Logan","motor":"1.6","desde":2007},{"marca":"Renault","modelo":"Megane","motor":"1.6 97","desde":null},{"marca":"Renault","modelo":"Megane","motor":"1.9 97","desde":null},{"marca":"Renault","modelo":"Megane","motor":"","desde":2005},{"marca":"Renault","modelo":"Sandero","motor":"","desde":2008},{"marca":"Renault","modelo":"Sandero","motor":"","desde":2012},{"marca":"Renault","modelo":"Kangoo","motor":"1.6","desde":2003},{"marca":"Renault","modelo":"Kangoo","motor":"1.5 / 1.6","desde":2009},{"marca":"Renault","modelo":"Captur Life","motor":"1,6 16v 115cv","desde":2017},{"marca":"Renault","modelo":"Scenic","motor":"1.6 / 2.0 16v 110cv","desde":2001},{"marca":"Renault","modelo":"Symbol","motor":"1.6 16v 105cv","desde":2009},{"marca":"Renault","modelo":"Oroch","motor":"1.6 16v 110cv","desde":2015}],"medidas":{"lxah":"176 × 142 × 78"},"forma":"panel","photo":1},{"code":"J8287","type":"aire","equiv":[{"marca":"Wega","code":"Fap-9286"},{"marca":"OEM","code":"1516725"}],"apps":[],"medidas":{"lxah":"161 × 197 × 58"},"forma":"panel"},{"code":"J8290","type":"aire","equiv":[{"marca":"Wega","code":"FAP-9299"},{"marca":"Mann","code":"C 27030"},{"marca":"Wix","code":"WA9830"},{"marca":"Fram","code":"CA 11654"},{"marca":"Mareno","code":"MR406"},{"marca":"Mahle","code":"LX3542"},{"marca":"OEM","code":"165467674R"}],"apps":[{"marca":"Renault","modelo":"Clio","motor":"1.0 / 1.2 / 1.6","desde":2012},{"marca":"Renault","modelo":"Duster","motor":"1.3 / 1.6 / 2.0","desde":null},{"marca":"Renault","modelo":"Logan","motor":"1.6","desde":2017},{"marca":"Renault","modelo":"Sandero","motor":"","desde":2012},{"marca":"Renault","modelo":"Kangoo","motor":"1.5 / 1.6","desde":2016},{"marca":"Renault","modelo":"Captur Intense / Zen","motor":"2.0 16v 143cv","desde":2017},{"marca":"Renault","modelo":"Oroch","motor":"2.0 16v 148cv","desde":2015}],"medidas":{"lxah":"279 × 143.5 × 63"},"forma":"non woven","photo":1},{"code":"J8296","type":"aire","equiv":[{"marca":"Wega","code":"Fap-9295"},{"marca":"OEM","code":"CN15/9600/AB"}],"apps":[],"medidas":{"lxah":"189 × 168 × 72"},"forma":"panel"},{"code":"J8297","type":"aire","equiv":[{"marca":"Wega","code":"FAP-9296"},{"marca":"Mann","code":"C 17006"},{"marca":"Fram","code":"CA 10997"},{"marca":"Mareno","code":"MR371"},{"marca":"Mahle","code":"LX2633"},{"marca":"OEM","code":"1729860"}],"apps":[{"marca":"Ford","modelo":"Ecosport","motor":"1.5 / 1.6 / 2.0","desde":2012},{"marca":"Ford","modelo":"Ka","motor":"1.5","desde":2016}],"medidas":{"lxah":"196.7/165 × 161 × 73"},"forma":"panel"},{"code":"J8460","type":"aire","equiv":[{"marca":"Wega","code":"FAP-9469"},{"marca":"Mann","code":"C 2771"},{"marca":"Wix","code":"WA6375"},{"marca":"Fram","code":"CA 5941"},{"marca":"Mareno","code":"MR241"},{"marca":"OEM","code":"7701044101"}],"apps":[{"marca":"Renault","modelo":"Kangoo","motor":"1.0 / 1.2 97","desde":null},{"marca":"Renault","modelo":"Kangoo","motor":"1.9d 99","desde":null}],"medidas":{"lxah":"265 × 118 × 60"},"forma":"panel","pronto":1},{"code":"J9003","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0H04"},{"marca":"Mann","code":"C 2632/1"},{"marca":"Fram","code":"CA 9441"},{"marca":"Mahle","code":"LX1039"},{"marca":"OEM","code":"2811326000"}],"apps":[{"marca":"Hyundai","modelo":"Santa Fe","motor":"2.0 CRDI 16v 112cv 2007","desde":2001},{"marca":"Hyundai","modelo":"Santa Fe","motor":"2.4 16v 145cv DOHC 2007","desde":2001},{"marca":"Hyundai","modelo":"Santa Fe AF25667 2007","motor":"","desde":2001}],"medidas":{"lxah":"260 × 178 × 50"},"forma":"plastic","pronto":1},{"code":"J9011","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0H12"},{"marca":"Mann","code":"C 2631"},{"marca":"Fram","code":"CA 10086"},{"marca":"Mareno","code":"MR460J"},{"marca":"OEM","code":"2811308000"}],"apps":[{"marca":"Hyundai","modelo":"Tucson","motor":"2.0 16v 140cv","desde":2005},{"marca":"Hyundai","modelo":"Tucson","motor":"2.0 CRDI 16v 112cv","desde":2005},{"marca":"Hyundai","modelo":"Tucson","motor":"2.7 v6 175cv","desde":2006}],"medidas":{"lxah":"253.5 × 175.5 × 43.5"},"forma":"plastic","pronto":1},{"code":"J9013","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0H14"},{"marca":"Mann","code":"C 2735"},{"marca":"Fram","code":"CA 10539"},{"marca":"OEM","code":"281132B000"}],"apps":[{"marca":"Hyundai","modelo":"Santa Fe","motor":"2.2 CRDI 16v 150cv 2010","desde":2007},{"marca":"Hyundai","modelo":"Santa Fe","motor":"2.2 CRDI 16v 197cv","desde":2010},{"marca":"Hyundai","modelo":"Santa Fe","motor":"2.4 16v 175cv","desde":2010},{"marca":"Hyundai","modelo":"Santa Fe","motor":"2.7 24v 189cv 2010","desde":2007}],"medidas":{"lxah":"268 × 174 × 60.5"},"forma":"plastic","pronto":1},{"code":"J9020","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0H21"},{"marca":"Mann","code":"C 26035"},{"marca":"Fram","code":"CA 10889"},{"marca":"Mareno","code":"MR459J"},{"marca":"OEM","code":"281133Z100"}],"apps":[{"marca":"Hyundai","modelo":"Tucson New","motor":"2.0 166cv (ix35)","desde":2010},{"marca":"Hyundai","modelo":"Tucson New","motor":"2.0 TD 184cv (ix35)","desde":2010},{"marca":"Hyundai","modelo":"Tucson","motor":"2.0 CRDi (ix35)","desde":2010},{"marca":"Hyundai","modelo":"Tucson","motor":"2.0 Smartstrem","desde":2025}],"medidas":{"lxah":"258 × 164 × 54"},"forma":"plastic","pronto":1},{"code":"J9027","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0K28"},{"marca":"Mann","code":"C 28035"},{"marca":"Wix","code":"WA9834"},{"marca":"Fram","code":"CA 12065"},{"marca":"Mareno","code":"MR463J"},{"marca":"OEM","code":"28113D3300"}],"apps":[{"marca":"Hyundai","modelo":"Tucson","motor":"1.6T 16v 177cv","desde":2018},{"marca":"Hyundai","modelo":"Tucson","motor":"2.0 16v 155cv","desde":2018},{"marca":"Hyundai","modelo":"Tucson","motor":"1.6 GDI","desde":2025}],"medidas":{"lxah":"286 × 199 × 38"},"forma":"plastic","pronto":1},{"code":"J9045","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0H46"},{"marca":"Mann","code":"C 29019"},{"marca":"OEM","code":"281132W300"}],"apps":[{"marca":"Hyundai","modelo":"Tucson","motor":"1.6 GDI 132cv","desde":2015},{"marca":"Hyundai","modelo":"Tucson","motor":"1.6 T-GDI 177cv","desde":2015},{"marca":"Hyundai","modelo":"Santa Fe III","motor":"2.0 CRDi 150cv / 185cv","desde":2012},{"marca":"Hyundai","modelo":"Santa Fe III","motor":"2.2 CRDi 200cv","desde":2012}],"medidas":{"lxah":"? × 194 × 35"},"forma":"plastic","pronto":1},{"code":"J9136","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0135"},{"marca":"Mann","code":"C 23021"},{"marca":"Wix","code":"WA11065A"},{"marca":"Fram","code":"CA 11215"},{"marca":"Mareno","code":"MR402"},{"marca":"OEM","code":"16546-3AW0A"}],"apps":[{"marca":"Nissan","modelo":"March","motor":"1.0 / 1.6","desde":null},{"marca":"Nissan","modelo":"Versa","motor":"1.0 / 1.6","desde":null},{"marca":"Nissan","modelo":"Note","motor":"1.6 2016","desde":2012}],"medidas":{"lxah":"229 × 115 × 35"},"forma":"panel","pronto":1},{"code":"J9199","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0198"},{"marca":"Mann","code":"C 2329"},{"marca":"Fram","code":"CA 4924"},{"marca":"OEM","code":"16546-17B00"}],"apps":[{"marca":"Nissan","modelo":"March","motor":"1.0 / 1.6","desde":null},{"marca":"Nissan","modelo":"Versa","motor":"1.0 / 1.6","desde":null},{"marca":"Nissan","modelo":"X-Trail","motor":"2.5 16v 169cv 2010","desde":2007}],"medidas":{"lxah":"229 × 172 × 34"},"forma":"panel","pronto":1},{"code":"J9254","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0253"},{"marca":"Mann","code":"C 3648"},{"marca":"Mahle","code":"LX1612"},{"marca":"OEM","code":"1780131090"}],"apps":[{"marca":"Toyota","modelo":"Hilux SW4","motor":"2.7 / 4.0","desde":2009}],"medidas":{"lxah":"354 × 165/100 × 61"},"forma":"plastic","pronto":1},{"code":"J9274","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0273"},{"marca":"Mann","code":"C 2513"},{"marca":"OEM","code":"1780121030"}],"apps":[{"marca":"Toyota","modelo":"Yaris","motor":"","desde":null}],"medidas":{"lxah":"249 × 120 × 49"},"forma":"nonwowen"},{"code":"J9283","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0282"},{"marca":"Mann","code":"C 33017"},{"marca":"Wix","code":"WA10550"},{"marca":"Fram","code":"CA 12055"},{"marca":"Mareno","code":"MR404"},{"marca":"Mahle","code":"LX4368"},{"marca":"OEM","code":"178010L040"}],"apps":[{"marca":"Toyota","modelo":"Hilux","motor":"2.4 / 2.8","desde":2015}],"medidas":{"lxah":"324 × 240 × 58"},"forma":"panel"},{"code":"J9286","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0285"},{"marca":"Mann","code":"C 24005"},{"marca":"Wix","code":"WA11070A"},{"marca":"Fram","code":"CA 10190"},{"marca":"Mareno","code":"MR396J"},{"marca":"OEM","code":"1780121050"}],"apps":[{"marca":"Toyota","modelo":"Corolla","motor":"1.3 / 1.6","desde":2004},{"marca":"Toyota","modelo":"Corolla","motor":"1.8 / 2.0 98","desde":null},{"marca":"Toyota","modelo":"Corolla","motor":"1.8 / 2.0","desde":2004},{"marca":"Toyota","modelo":"Corolla","motor":"","desde":2016}],"medidas":{"lxah":"242 × 176 × 52"},"forma":"nonwowen"},{"code":"J9293","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0292/2"},{"marca":"Mann","code":"C 23107"},{"marca":"Wix","code":"WA9644"},{"marca":"Fram","code":"CA 10112"},{"marca":"Mareno","code":"MR316"},{"marca":"Mahle","code":"LX2125"},{"marca":"OEM","code":"178010C010"}],"apps":[{"marca":"Toyota","modelo":"Hilux","motor":"2.5 / 2.8 / 3.0 99","desde":null},{"marca":"Toyota","modelo":"Hilux","motor":"2.5 / 3.0","desde":2012},{"marca":"Toyota","modelo":"Hilux","motor":"2.7","desde":2013}],"medidas":{"lxah":"174 × D222 × ID122"},"forma":"tubular"},{"code":"J9406","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0405"},{"marca":"Fram","code":"CA 12051"},{"marca":"Mahle","code":"LX543"},{"marca":"OEM","code":"172205BAA00"}],"apps":[{"marca":"Honda","modelo":"Civic","motor":"2.0","desde":2016}],"medidas":{"lxah":"236 × 183 × 53"},"forma":"plastic","pronto":1},{"code":"J9412","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0413"},{"marca":"OEM","code":"17220R6AJ00"}],"apps":[{"marca":"Honda","modelo":"CRV","motor":"2.0 / 2.5","desde":2012}],"medidas":{"lxah":"242 × 163 × 43"},"forma":"panel","pronto":1},{"code":"J9420","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0429"},{"marca":"Mann","code":"C 2240"},{"marca":"Wix","code":"49065.0"},{"marca":"Fram","code":"CA 10165"},{"marca":"Mareno","code":"MR454J"},{"marca":"OEM","code":"17220RNDM00"}],"apps":[{"marca":"Honda","modelo":"Civic","motor":"1.8","desde":2006}],"medidas":{"lxah":"226 × 196 × 35"},"forma":"plastic","pronto":1},{"code":"J9427","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0426"},{"marca":"Mahle","code":"LX1954"},{"marca":"OEM","code":"172205AAA00"}],"apps":[{"marca":"Honda","modelo":"Civic","motor":"1.5","desde":2016},{"marca":"Honda","modelo":"CRV","motor":"1.5","desde":2018}],"medidas":{"lxah":"246 × 144 × 60"},"forma":"plastic","pronto":1},{"code":"J9429","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0428"},{"marca":"Mann","code":"C 3221"},{"marca":"Wix","code":"WA9462"},{"marca":"Fram","code":"CA 8911"},{"marca":"Mareno","code":"MR450J"},{"marca":"OEM","code":"17220PLC000"}],"apps":[{"marca":"Honda","modelo":"Civic","motor":"1.6 / 1.7","desde":2001}],"medidas":{"lxah":"315 × 203 × 53"},"forma":"plastic","pronto":1},{"code":"J9429/1","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0428/1"},{"marca":"Mann","code":"C 3324"},{"marca":"Wix","code":"WA9423"},{"marca":"Fram","code":"CA 9945"},{"marca":"Mareno","code":"MR347"},{"marca":"Mahle","code":"LX1689"},{"marca":"OEM","code":"17220PWC000"}],"apps":[{"marca":"Honda","modelo":"Fit","motor":"1.4","desde":2003}],"medidas":{"lxah":"325 × 111 × 40.5"},"forma":"plastic","pronto":1},{"code":"J9429/2","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0428/2"},{"marca":"Mann","code":"C 1724"},{"marca":"Fram","code":"CA 10233"},{"marca":"Mareno","code":"MR455J"},{"marca":"OEM","code":"17220PWAJ10"}],"apps":[{"marca":"Honda","modelo":"Fit","motor":"1.5","desde":2005},{"marca":"Honda","modelo":"Fit","motor":"1.4 / 1.5","desde":2012}],"medidas":{"lxah":"167 × 146 × 53.5"},"forma":"plastic","pronto":1},{"code":"J9429/3","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0428/3"},{"marca":"Mann","code":"C 18004"},{"marca":"Wix","code":"WA9679"},{"marca":"Fram","code":"CA 10650"},{"marca":"Mareno","code":"MR427J"},{"marca":"Mahle","code":"LX1949"},{"marca":"OEM","code":"17220RB6Z00"}],"apps":[{"marca":"Honda","modelo":"City","motor":"1.5","desde":2009},{"marca":"Honda","modelo":"Fit","motor":"1.5","desde":2005},{"marca":"Honda","modelo":"Fit","motor":"1.4 / 1.5","desde":2012}],"medidas":{"lxah":"179.5 × 168 × 60/42"},"forma":"plastic","pronto":1},{"code":"J9429/4","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0428/4"},{"marca":"OEM","code":"1722055CE01"}],"apps":[{"marca":"Honda","modelo":"Fit","motor":"1.4 / 1.5","desde":2012}],"medidas":{"lxah":"226/169 × 135/90 × 43.5"},"forma":"plastic","pronto":1},{"code":"J9431","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0430"},{"marca":"OEM","code":"17220RRAA00"}],"apps":[{"marca":"Honda","modelo":"Civic","motor":"2.0","desde":2007}],"medidas":{"lxah":"274 × 160 × 37"},"forma":"plastic"},{"code":"J9439","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0438"},{"marca":"Mann","code":"C 24021"},{"marca":"Wix","code":"WA9781"},{"marca":"Fram","code":"CA 11113"},{"marca":"Mareno","code":"MR451J"},{"marca":"OEM","code":"17220R1AA01"}],"apps":[{"marca":"Honda","modelo":"Civic","motor":"1.8","desde":2006}],"medidas":{"lxah":"238 × 187 × 40"},"forma":"plastic","pronto":1},{"code":"J9441","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0440"},{"marca":"Mann","code":"C 2244"},{"marca":"Wix","code":"WA10394"},{"marca":"Fram","code":"CA 12052"},{"marca":"Mareno","code":"MR426J"},{"marca":"OEM","code":"1722051BH00"}],"apps":[{"marca":"Honda","modelo":"HRV","motor":"1.8 16v i-VTEC 140cv","desde":2015}],"medidas":{"lxah":"210/100 × 225/145 × 40"},"forma":"plastic","pronto":1},{"code":"J9443","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0442"},{"marca":"Fram","code":"CA 11121"},{"marca":"OEM","code":"17220RX0A00"}],"apps":[{"marca":"Honda","modelo":"Civic","motor":"2.4","desde":2012}],"medidas":{"lxah":"258 × 163 × 60"},"forma":"plastic","pronto":1},{"code":"J9445","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0444"},{"marca":"Mann","code":"C 20033"},{"marca":"Wix","code":"WA9838"},{"marca":"Fram","code":"CA 11949"},{"marca":"Mahle","code":"LX4424"},{"marca":"OEM","code":"172205R0008"}],"apps":[{"marca":"Honda","modelo":"Fit","motor":"1.5","desde":2017}],"medidas":{"lxah":"195 × 150 × 48"},"forma":"plastic","pronto":1},{"code":"J9448","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0447"},{"marca":"OEM","code":"172205WAH00"}],"apps":[{"marca":"Honda","modelo":"HRV","motor":"1.5 172cv","desde":2019}],"medidas":{"lxah":"248 × 172 × 50"},"forma":"plastic","pronto":1},{"code":"J9449","type":"aire","equiv":[{"marca":"Wega","code":"Jfa-0448"},{"marca":"OEM","code":"172206HLP00"}],"apps":[{"marca":"Honda","modelo":"HRV","motor":"1.5 172cv","desde":2019}],"medidas":{"lxah":"245 × 153 × 33"},"forma":"plastic"},{"code":"J9487","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0488"},{"marca":"Mareno","code":"MR467J"},{"marca":"OEM","code":"172205LAA00"}],"apps":[{"marca":"Honda","modelo":"HRV","motor":"1.5 172cv","desde":2019}],"medidas":{"lxah":"282 × 275 × 48.5"},"forma":"plastic","pronto":1},{"code":"J9502","type":"aire","equiv":[{"marca":"Wega","code":"WR-150"},{"marca":"Mann","code":"C 14013"},{"marca":"Wix","code":"WA9812"},{"marca":"Fram","code":"CA 12112"},{"marca":"Mareno","code":"MR420"},{"marca":"Mahle","code":"LX3015/14"},{"marca":"OEM","code":"13367308"}],"apps":[{"marca":"Chevrolet","modelo":"Cruze","motor":"1.4t","desde":null}],"medidas":{"lxah":"H140 × ED140/125 × ID73/60/78"},"forma":"tubular","pronto":1},{"code":"J9999","type":"aire","equiv":[{"marca":"Wega","code":"JFA-0998"},{"marca":"Mann","code":"C 21002"},{"marca":"Wix","code":"WA9804"},{"marca":"Fram","code":"CA 12066"},{"marca":"Mareno","code":"MR407"},{"marca":"OEM","code":"51977574"}],"apps":[{"marca":"Fiat","modelo":"Toro","motor":"1.3 / 1.8 / 2.0","desde":null},{"marca":"Fiat","modelo":"500","motor":"1.4","desde":2018},{"marca":"Jeep","modelo":"Renegade","motor":"1.6 / 2.0 Multijet CRD 120cv","desde":2015},{"marca":"Jeep","modelo":"Renegade","motor":"1.8 E-Torq","desde":2015},{"marca":"Jeep","modelo":"Compass Thailhawk","motor":"2.0 TD 4x4","desde":2022},{"marca":"Jeep","modelo":"Compass","motor":"2.4 4x4 182cv","desde":2017}],"medidas":{"lxah":"210 × 190 × 67"},"forma":"penel","pronto":1},{"code":"E0209","type":"aceite","equiv":[{"marca":"Wega","code":"WO-200"},{"marca":"Mann","code":"W 75/3"},{"marca":"Wix","code":"WL54145"},{"marca":"Fram","code":"PH 5796"},{"marca":"Mareno","code":"ML241"},{"marca":"OEM","code":"8200033408"}],"apps":[{"marca":"Renault","modelo":"Duster","motor":"1.3 / 1.6 / 2.0","desde":null},{"marca":"Renault","modelo":"Fluence","motor":"1.6 / 2.0","desde":null}],"medidas":{"alto":"54","dext":"76","rosca":"M20x1,5","junta":"72x62"},"forma":"unidad sellada","photo":1},{"code":"E1051","type":"aceite","equiv":[{"marca":"Wega","code":"WO-205"},{"marca":"Mann","code":"W 66"},{"marca":"Wix","code":"WL10467A"},{"marca":"Fram","code":"PH 9928"},{"marca":"Mahle","code":"OC309"},{"marca":"OEM","code":"8200257642"}],"apps":[],"medidas":{"alto":"66","dext":"66","rosca":"M20x1.5","junta":"67x55"},"forma":"unidad sellada"},{"code":"E1151","type":"aceite","equiv":[{"marca":"OEM","code":"152085488R"}],"apps":[],"medidas":{"alto":"80","dext":"76","rosca":"M20x1,5","junta":"72x62"},"forma":"unidad sellada"},{"code":"E1408","type":"aceite","equiv":[{"marca":"Wega","code":"WO-410"},{"marca":"Mann","code":"W 79"},{"marca":"Wix","code":"WL7427"},{"marca":"Fram","code":"PH 5511"},{"marca":"Mareno","code":"ML019"},{"marca":"Mahle","code":"OC704"},{"marca":"OEM","code":"7702217250"}],"apps":[{"marca":"Renault","modelo":"Fluence","motor":"1.6 / 2.0","desde":null},{"marca":"Renault","modelo":"R19","motor":"","desde":null}],"medidas":{"alto":"75","dext":"76","rosca":"M20x1,5","junta":"72x62"},"forma":"unidad sellada"},{"code":"E2102","type":"aceite","equiv":[{"marca":"Wega","code":"WO-120"},{"marca":"Mann","code":"W 610/82"},{"marca":"Wix","code":"WL10489A"},{"marca":"Fram","code":"PH 5949"},{"marca":"Mareno","code":"ML320"},{"marca":"Mahle","code":"OC196"},{"marca":"OEM","code":"46751179"}],"apps":[{"marca":"Fiat","modelo":"Mobi","motor":"1.0","desde":null},{"marca":"Fiat","modelo":"Palio","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Punto","motor":"1.6","desde":null},{"marca":"Fiat","modelo":"Siena","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.0 / 1.1","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.3d / 1.3 fire","desde":null},{"marca":"Fiat","modelo":"Strada","motor":"1.3 / 1.4","desde":null}],"medidas":{"alto":"87","dext":"68","rosca":"M20x1,5","junta":"62x52"},"forma":"unidad sellada"},{"code":"E2110","type":"aceite","equiv":[{"marca":"Wega","code":"WO-121"},{"marca":"Mann","code":"W 7003"},{"marca":"Wix","code":"WL10482"},{"marca":"Fram","code":"PH 5752"},{"marca":"Mareno","code":"ML339"},{"marca":"Mahle","code":"OC259"},{"marca":"OEM","code":"46796687"}],"apps":[{"marca":"Fiat","modelo":"Cronos","motor":"","desde":null},{"marca":"Fiat","modelo":"Toro","motor":"1.3 / 1.8 / 2.0","desde":null}],"medidas":{"alto":"64 mm","dext":"76 mm","rosca":"M20 x 1,5","junta":"62x52"},"forma":"unidad sellada","photo":1},{"code":"E2190","type":"aceite","equiv":[{"marca":"OEM","code":"55509268"}],"apps":[],"medidas":{"alto":"75","dext":"76","rosca":"M22x1.5","junta":"72x62"},"forma":"unidad sellada","photo":1},{"code":"E2330","type":"aceite","equiv":[{"marca":"Wega","code":"WO-133"},{"marca":"Fram","code":"PH 10060"},{"marca":"OEM","code":"89017524"}],"apps":[],"medidas":{"alto":"88","dext":"76","rosca":"M22x1.5","junta":"72x62"},"forma":"unidad sellada","pronto":1},{"code":"E2380","type":"aceite","equiv":[{"marca":"Wega","code":"WO-138"},{"marca":"Fram","code":"PH 10060"},{"marca":"Mareno","code":"ML337"},{"marca":"OEM","code":"12640445"}],"apps":[{"marca":"Chevrolet","modelo":"Cruze","motor":"1.4t","desde":null}],"medidas":{"alto":"85","dext":"76","rosca":"M22x1.5","junta":"72x62"},"forma":"unidad sellada","pronto":1},{"code":"E2404","type":"aceite","equiv":[{"marca":"Wega","code":"WO-420"},{"marca":"Mann","code":"W 1126/4"},{"marca":"Fram","code":"PH 2956"},{"marca":"Mareno","code":"ML018"},{"marca":"OEM","code":"4434895"}],"apps":[{"marca":"Fiat","modelo":"Palio","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Siena","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Tipo","motor":"1.7d / 1.9d","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.3d / 1.3 fire","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.7d / 1.9d","desde":null},{"marca":"Fiat","modelo":"Strada","motor":"1.7d / 1.8","desde":null}],"medidas":{"alto":"91","dext":"108","rosca":"3/4x16","junta":"72x62"},"forma":"unidad sellada"},{"code":"E2500","type":"aceite","equiv":[{"marca":"Wega","code":"WO-150"},{"marca":"Mann","code":"W 712/43"},{"marca":"Wix","code":"W 712/4"},{"marca":"Fram","code":"PH 5713"},{"marca":"Mareno","code":"ML304"},{"marca":"OEM","code":"1047169"}],"apps":[],"medidas":{"alto":"80","dext":"76","rosca":"3/4x16","junta":"72x62"},"forma":"unidad sellada","pronto":1},{"code":"E2520","type":"aceite","equiv":[{"marca":"Wega","code":"WO-152"},{"marca":"Mann","code":"W 712/73"},{"marca":"Fram","code":"PH 3614"},{"marca":"OEM","code":"1595247"}],"apps":[],"medidas":{"alto":"85","dext":"76","rosca":"3/4x16","junta":"72x62"},"forma":"unidad sellada"},{"code":"E2530","type":"aceite","equiv":[{"marca":"OEM","code":"1007705"}],"apps":[],"medidas":{"alto":"85","dext":"76","rosca":"3/4x16","junta":"72x62"},"forma":"unidad sellada"},{"code":"E2560","type":"aceite","equiv":[{"marca":"Wega","code":"WO-156"},{"marca":"Mann","code":"W 7008"},{"marca":"Wix","code":"WL7459"},{"marca":"Fram","code":"PH 10044"},{"marca":"Mahle","code":"OC1608"},{"marca":"OEM","code":"1007705"}],"apps":[],"medidas":{"alto":"74","dext":"76","rosca":"3/4x16","junta":"72x62"},"forma":"unidad sellada"},{"code":"E3105","type":"aceite","equiv":[{"marca":"Wega","code":"WO-130"},{"marca":"Mann","code":"W 712/22"},{"marca":"Wix","code":"WL7129"},{"marca":"Fram","code":"PH 4722"},{"marca":"Mareno","code":"ML302"},{"marca":"OEM","code":"93156310"}],"apps":[{"marca":"Chevrolet","modelo":"Agile","motor":"1.4","desde":null},{"marca":"Chevrolet","modelo":"Astra","motor":"1.7 / 1.8 / 2.0","desde":null},{"marca":"Chevrolet","modelo":"Aveo","motor":"1.6","desde":null},{"marca":"Chevrolet","modelo":"Celta","motor":"1.4","desde":null},{"marca":"Chevrolet","modelo":"Corsa","motor":"1.0 / 1.4 / 1.6","desde":null},{"marca":"Chevrolet","modelo":"Meriva","motor":"1.8","desde":null}],"medidas":{"alto":"87","dext":"76","rosca":"M18x1,5","junta":"72x62"},"forma":"unidad sellada","photo":1},{"code":"E3406","type":"aceite","equiv":[{"marca":"Wega","code":"WO-430"},{"marca":"Mann","code":"W 910/1"},{"marca":"Wix","code":"WL51335"},{"marca":"Fram","code":"PH 2830"},{"marca":"Mareno","code":"ML013"},{"marca":"Mahle","code":"OC985"},{"marca":"OEM","code":"1044861"}],"apps":[{"marca":"Fiat","modelo":"Regatta 85","motor":"","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.0 / 1.1","desde":null},{"marca":"Renault","modelo":"R9/11","motor":"","desde":null},{"marca":"Renault","modelo":"R12","motor":"","desde":null},{"marca":"Renault","modelo":"R18","motor":"","desde":null}],"medidas":{"alto":"62","dext":"93","rosca":"3/4x16","junta":"72x62"},"forma":"unidad sellada"},{"code":"E3503","type":"aceite","equiv":[{"marca":"OEM","code":"1039021"}],"apps":[],"medidas":{"alto":"100","dext":"76","rosca":"3/4x16","junta":"72x62"},"forma":"unidad sellada"},{"code":"E3901","type":"aceite","equiv":[{"marca":"OEM","code":"71136"}],"apps":[],"medidas":{"alto":"102","dext":"93","rosca":"3/4x16","junta":"72x62"},"forma":"unidad sellada"},{"code":"E4003","type":"aceite","equiv":[{"marca":"OEM","code":"770730077"}],"apps":[{"marca":"Renault","modelo":"R18/19/21","motor":"","desde":null}],"medidas":{"alto":"93","dext":"96","rosca":"M20x1.5","junta":"72x62"},"forma":"unidad sellada"},{"code":"E4203","type":"aceite","equiv":[{"marca":"Wega","code":"WO-240"},{"marca":"Mann","code":"W 915/9"},{"marca":"Wix","code":"WL10166"},{"marca":"Fram","code":"PH 927A"},{"marca":"OEM","code":"29115561"}],"apps":[{"marca":"Volkswagen","modelo":"Gol","motor":"1.0 / 1.6 / 1.8 / 1.9 / 2.0","desde":null},{"marca":"Volkswagen","modelo":"Saveiro","motor":"1.6","desde":null}],"medidas":{"alto":"80","dext":"93","rosca":"3/4x16","junta":"72x62"},"forma":"unidad sellada"},{"code":"E4302","type":"aceite","equiv":[{"marca":"Wega","code":"WO-340"},{"marca":"Mann","code":"W 712/52"},{"marca":"Wix","code":"WL7203"},{"marca":"Fram","code":"PH 5548"},{"marca":"Mareno","code":"ML326"},{"marca":"OEM","code":"030115561P"}],"apps":[{"marca":"Volkswagen","modelo":"Gol","motor":"1.0 /1.6 /1.8 /1.9 /2.0","desde":null},{"marca":"Volkswagen","modelo":"Gol Trend / Voyage","motor":"","desde":null},{"marca":"Volkswagen","modelo":"UP","motor":"1.0","desde":null},{"marca":"Volkswagen","modelo":"Saveiro","motor":"1.6","desde":null},{"marca":"Volkswagen","modelo":"Caddy","motor":"1.6 / 1.9d","desde":null}],"medidas":{"alto":"95","dext":"76","rosca":"3/4x16","junta":"72x62"},"forma":"unidad sellada"},{"code":"E4364","type":"aceite","equiv":[{"marca":"Wega","code":"WO-346"},{"marca":"Mann","code":"W 712/95"},{"marca":"Wix","code":"WL10479"},{"marca":"Fram","code":"PH 11457"},{"marca":"Mareno","code":"ML340"},{"marca":"OEM","code":"04E115561H"}],"apps":[{"marca":"Volkswagen","modelo":"Gol Trend / Voyage","motor":"","desde":null},{"marca":"Volkswagen","modelo":"UP","motor":"1.0","desde":null},{"marca":"Volkswagen","modelo":"Vento","motor":"1.4 / 1.9 / 2.0 /2.5","desde":null},{"marca":"Volkswagen","modelo":"Saveiro","motor":"1.6","desde":null}],"medidas":{"alto":"80 mm","dext":"76 mm","rosca":"3/4x16 UNF","junta":"72x62"},"forma":"unidad sellada"},{"code":"E5003","type":"aceite","equiv":[{"marca":"OEM","code":"7702089522"}],"apps":[{"marca":"Chevrolet","modelo":"C10 XD3P Diesel / diesel turbo","motor":"","desde":null},{"marca":"Renault","modelo":"R9/11/12/18/19","motor":"","desde":null}],"medidas":{"alto":"72","dext":"93","rosca":"M20x1.5","junta":"72x62"},"forma":"unidad sellada"},{"code":"E5123","type":"aceite","equiv":[{"marca":"OEM","code":"152088127R"}],"apps":[{"marca":"Renault","modelo":"Kwid","motor":"1.0","desde":null}],"medidas":{"alto":"50","dext":"65","rosca":"M20x1.5","junta":"62x55"},"forma":"unidad sellada"},{"code":"E5603","type":"aceite","equiv":[{"marca":"OEM","code":"4126435"}],"apps":[],"medidas":{"alto":"96","dext":"93","rosca":"3/4x16","junta":"72x62"},"forma":"unidad sellada"},{"code":"E6107","type":"aceite","equiv":[{"marca":"Wega","code":"WO-160"},{"marca":"Mann","code":"W 712/8"},{"marca":"Wix","code":"WL7086"},{"marca":"Fram","code":"PH 9599"},{"marca":"Mareno","code":"ML247"},{"marca":"Mahle","code":"OC100"},{"marca":"OEM","code":"1109N5"}],"apps":[{"marca":"Fiat","modelo":"Siena","motor":"1.0 al 1.8","desde":null},{"marca":"Peugeot","modelo":"206","motor":"1.4 / 1.6 / 1.9 / 2.0","desde":null},{"marca":"Peugeot","modelo":"207","motor":"1.9d / 2.0d","desde":null}],"medidas":{"alto":"94","dext":"76","rosca":"M20x1,5","junta":"72x62"},"forma":"unidad sellada"},{"code":"E7103","type":"aceite","equiv":[{"marca":"Wega","code":"WO-170"},{"marca":"Mann","code":"W 713/16"},{"marca":"Fram","code":"PH 4558"},{"marca":"Mareno","code":"ML029"},{"marca":"Mahle","code":"OC66"},{"marca":"OEM","code":"46787007"}],"apps":[{"marca":"Fiat","modelo":"Palio","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.0 / 1.1","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.3d / 1.3 fire","desde":null},{"marca":"Fiat","modelo":"Fiorino","motor":"1.4 fire","desde":null},{"marca":"Fiat","modelo":"Strada","motor":"1.3 / 1.4","desde":null}],"medidas":{"alto":"100","dext":"76","rosca":"M20x1,5","junta":"72x62"},"forma":"unidad sellada"},{"code":"E7301","type":"aceite","equiv":[{"marca":"Wega","code":"WO-370"},{"marca":"Mann","code":"W 719/5"},{"marca":"Wix","code":"WL7070"},{"marca":"Fram","code":"PH 2870A"},{"marca":"Mareno","code":"ML246"},{"marca":"Mahle","code":"OC318"},{"marca":"OEM","code":"561155612"}],"apps":[{"marca":"Volkswagen","modelo":"Bora","motor":"1.8t / 2.0","desde":null},{"marca":"Volkswagen","modelo":"Gol","motor":"1.0 /1.6 /1.8 /1.9 / 2.0","desde":null},{"marca":"Volkswagen","modelo":"Polo","motor":"1.6 / 1.9","desde":null},{"marca":"Volkswagen","modelo":"Senda","motor":"1.6d","desde":null},{"marca":"Volkswagen","modelo":"Saveiro","motor":"1.6","desde":null},{"marca":"Volkswagen","modelo":"Caddy","motor":"1.6 / 1.9d","desde":null},{"marca":"Volkswagen","modelo":"Gacel","motor":"1.6 / 1.8","desde":null}],"medidas":{"alto":"120","dext":"76","rosca":"3/4x16","junta":"72x62"},"forma":"unidad sellada","photo":1},{"code":"E8106","type":"aceite","equiv":[{"marca":"Wega","code":"WO-180"},{"marca":"Mann","code":"W 719/27"},{"marca":"Wix","code":"WL7074"},{"marca":"Fram","code":"PH 5803"},{"marca":"Mareno","code":"ML323"},{"marca":"Mahle","code":"OC266"},{"marca":"OEM","code":"34115561A"}],"apps":[],"medidas":{"alto":"120","dext":"76","rosca":"3/4x16","junta":"72x62"},"forma":"unidad sellada","photo":1},{"code":"E9305","type":"aceite","equiv":[{"marca":"Wega","code":"WO-390"},{"marca":"Mann","code":"W 713/4"},{"marca":"Wix","code":"WL7324"},{"marca":"Fram","code":"PH 4482"},{"marca":"Mareno","code":"ML245"},{"marca":"Mahle","code":"OC501"},{"marca":"OEM","code":"4371581"}],"apps":[{"marca":"Fiat","modelo":"Duna SCV / SCX","motor":"1.5","desde":null},{"marca":"Fiat","modelo":"Regatta 85","motor":"","desde":null},{"marca":"Fiat","modelo":"Regatta 100","motor":"","desde":null},{"marca":"Fiat","modelo":"Regatta 100","motor":"1.6 Tipo 84 - 91","desde":null},{"marca":"Fiat","modelo":"Tipo","motor":"1.6 90 - 93","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.0 / 1.1","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.3d / 1.3 fire","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.7d / 1.9d","desde":null}],"medidas":{"alto":"100","dext":"76","rosca":"3/4x16","junta":"72x62"},"forma":"unidad sellada"},{"code":"EA0708","type":"aceite","equiv":[{"marca":"Wega","code":"WOE-700"},{"marca":"Mann","code":"HU 612x"},{"marca":"Wix","code":"WL7299"},{"marca":"Fram","code":"CH 9443"},{"marca":"Mareno","code":"EM1009"},{"marca":"Mahle","code":"OX193D"},{"marca":"OEM","code":"1109R6"}],"apps":[{"marca":"Peugeot","modelo":"206","motor":"1.4 / 1.6","desde":null}],"medidas":{"alto":"141 / 100","dext":"58","dint":"22","junta":"con O Ring"},"forma":"ecologico"},{"code":"EA1008","type":"aceite","equiv":[{"marca":"Wega","code":"WOE-900"},{"marca":"Mann","code":"HU 718x"},{"marca":"Fram","code":"CH 9685"},{"marca":"OEM","code":"2632027000"}],"apps":[],"medidas":{"alto":"118","dext":"63","dint":"32/32"},"forma":"ecologico","pronto":1},{"code":"EA1068","type":"aceite","equiv":[{"marca":"Wega","code":"WOE-906"},{"marca":"Mann","code":"HU 822/5x"},{"marca":"Wix","code":"WL7462"},{"marca":"OEM","code":"2632027400"}],"apps":[],"medidas":{"alto":"110","dext":"72","dint":"32/32"},"forma":"ecologico","pronto":1},{"code":"EA1098","type":"aceite","equiv":[{"marca":"Wega","code":"WOE-909"},{"marca":"Mann","code":"HU 713/1x"},{"marca":"Wix","code":"WL7408"},{"marca":"Fram","code":"CH 9713"},{"marca":"Mareno","code":"EM1028"},{"marca":"OEM","code":"73500049"}],"apps":[],"medidas":{"alto":"84/78","dext":"65.5","dint":"25/25"},"forma":"ecologico","pronto":1},{"code":"EA1107","type":"aceite","equiv":[{"marca":"Wega","code":"WOE-110"},{"marca":"Mann","code":"HU 716/2x"},{"marca":"Wix","code":"WL7305"},{"marca":"Fram","code":"CH 9657"},{"marca":"Mareno","code":"EM1014"},{"marca":"OEM","code":"1109AY"}],"apps":[{"marca":"Peugeot","modelo":"206","motor":"1.4","desde":null},{"marca":"Peugeot","modelo":"4008","motor":"1.6 / 1.8 / 2.0","desde":null},{"marca":"Peugeot","modelo":"408","motor":"1.6 / 2.0","desde":null}],"medidas":{"alto":"101 / 85","dext":"71,5 / 64","dint":"28 / 28"},"forma":"ecologico"},{"code":"EA1138","type":"aceite","equiv":[{"marca":"Wega","code":"WOE-913"},{"marca":"Wix","code":"WL10164"},{"marca":"Mahle","code":"OX417"},{"marca":"OEM","code":"263203CAA0"}],"apps":[],"medidas":{"alto":"117.5","dext":"71.5","dint":"36/26"},"forma":"ecologico","pronto":1},{"code":"EA1178","type":"aceite","equiv":[{"marca":"Wega","code":"WOE-917"},{"marca":"Mann","code":"HU 7027z"},{"marca":"Wix","code":"WL7478"},{"marca":"Fram","code":"CH 11276"},{"marca":"Mareno","code":"EM1033"},{"marca":"OEM","code":"263202F000"}],"apps":[],"medidas":{"alto":"131","dext":"64","dint":"25/25"},"forma":"ecologico","pronto":1},{"code":"EA1709","type":"aceite","equiv":[{"marca":"Wega","code":"WOE-710"},{"marca":"Mann","code":"HU 711/51x"},{"marca":"Wix","code":"WL7413"},{"marca":"Fram","code":"CH 9973"},{"marca":"Mareno","code":"EM1012"},{"marca":"OEM","code":"1109X3"}],"apps":[{"marca":"Peugeot","modelo":"206","motor":"1.4 / 1.6","desde":null}],"medidas":{"alto":"70","dext":"65","dint":"25 / 25","junta":"con O Ring"},"forma":"ecologico"},{"code":"EA1921","type":"aceite","equiv":[{"marca":"Wega","code":"WOE-912"},{"marca":"Mann","code":"HU 816/2x"},{"marca":"Wix","code":"WL57303"},{"marca":"Fram","code":"CH 9584"},{"marca":"Mareno","code":"EM1022"},{"marca":"Mahle","code":"OX175D"},{"marca":"OEM","code":"04693353AA"}],"apps":[{"marca":"Fiat","modelo":"Cronos","motor":"","desde":null},{"marca":"Fiat","modelo":"Palio","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Punto","motor":"1.6","desde":null},{"marca":"Fiat","modelo":"Siena","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Toro","motor":"1.3 / 1.8 / 2.0","desde":null}],"medidas":{"alto":"82","dext":"70","dint":"31 / 22"},"forma":"ecologico"},{"code":"EA2310","type":"aceite","equiv":[{"marca":"Wega","code":"WOE-131"},{"marca":"Mann","code":"HU 7002z"},{"marca":"Wix","code":"WL7508"},{"marca":"Fram","code":"CH 11673"},{"marca":"Mareno","code":"EM1020"},{"marca":"Mahle","code":"OX1991D"},{"marca":"OEM","code":"1720612"}],"apps":[],"medidas":{"alto":"68.5","dext":"64","dint":"31/31"},"forma":"ecologico"},{"code":"EA4132","type":"aceite","equiv":[{"marca":"Wega","code":"WOE-313"},{"marca":"Mann","code":"HU 612/2x"},{"marca":"Wix","code":"WL7422"},{"marca":"Fram","code":"CH 12246"},{"marca":"Mareno","code":"EM1029"},{"marca":"OEM","code":"93185674"}],"apps":[{"marca":"Chevrolet","modelo":"Cruze","motor":"1.8 / 2.0","desde":null}],"medidas":{"alto":"106","dext":"57","dint":"9.5/23"},"forma":"ecologico","pronto":1},{"code":"EA5593","type":"aceite","equiv":[{"marca":"OEM","code":"A2811800210"}],"apps":[{"marca":"Renault","modelo":"Duster","motor":"1.3 / 1.6 / 2.0","desde":null}],"medidas":{"alto":"63","dext":"92","dint":"18"},"forma":"ecologico"},{"code":"EA6064","type":"aceite","equiv":[{"marca":"Wega","code":"WOE-506"},{"marca":"Mann","code":"HU 6011z"},{"marca":"Wix","code":"WL7576"},{"marca":"OEM","code":"7701070114"}],"apps":[],"medidas":{"alto":"113","dext":"58","dint":"18"},"forma":"ecologico","pronto":1},{"code":"EA7265","type":"aceite","equiv":[{"marca":"Wega","code":"WOE-626"},{"marca":"Mann","code":"HU 8006z"},{"marca":"Wix","code":"WL7479"},{"marca":"Fram","code":"CH 11120"},{"marca":"Mareno","code":"EM1035"},{"marca":"OEM","code":"71754237"}],"apps":[{"marca":"Fiat","modelo":"Toro","motor":"1.3 / 1.8 / 2.0","desde":null}],"medidas":{"alto":"101","dext":"72","dint":"18 / Blind"},"forma":"ecologico","pronto":1},{"code":"EA7305","type":"aceite","equiv":[{"marca":"OEM","code":"71115562"}],"apps":[],"medidas":{"alto":"144/103/97","dext":"73","dint":"32.5"},"forma":"ecologico"},{"code":"EA7805","type":"aceite","equiv":[{"marca":"Wega","code":"WOE-680"},{"marca":"Mann","code":"HU 7008z"},{"marca":"Wix","code":"WL7476"},{"marca":"Fram","code":"CH 9463A"},{"marca":"Mareno","code":"EM1019"},{"marca":"Mahle","code":"OX388D"},{"marca":"OEM","code":"03L115562"}],"apps":[{"marca":"Volkswagen","modelo":"Amarok","motor":"2.0 / 3.0","desde":null}],"medidas":{"alto":"101","dext":"65","dint":"24/21"},"forma":"ecologico"},{"code":"EA7815","type":"aceite","equiv":[{"marca":"Wega","code":"WOE-681"},{"marca":"Mann","code":"HU 7012z"},{"marca":"Wix","code":"WL7535"},{"marca":"Fram","code":"CH 12176"},{"marca":"Mareno","code":"EM1040"},{"marca":"Mahle","code":"OX368D"},{"marca":"OEM","code":"059198405B"}],"apps":[{"marca":"Volkswagen","modelo":"Amarok","motor":"2.0 / 3.0","desde":null}],"medidas":{"alto":"123","dext":"64","dint":"31.5"},"forma":"ecologico"},{"code":"EA9037","type":"aceite","equiv":[{"marca":"Wega","code":"WOE-803"},{"marca":"Mann","code":"HU 6006z"},{"marca":"Wix","code":"WL10463A"},{"marca":"Fram","code":"CH 10358"},{"marca":"Mareno","code":"EM1023"},{"marca":"OEM","code":"415237010"}],"apps":[],"medidas":{"alto":"56","dext":"60","dint":"28/28"},"forma":"ecologico"},{"code":"EF1079","type":"aceite","equiv":[{"marca":"Wega","code":"JFO-0197"},{"marca":"Mann","code":"W 67/1"},{"marca":"Wix","code":"WL10466A"},{"marca":"Fram","code":"PH 6607"},{"marca":"Mareno","code":"ML332"},{"marca":"Mahle","code":"OX192D"},{"marca":"OEM","code":"152085758R"}],"apps":[{"marca":"Chevrolet","modelo":"Corsa","motor":"1.7","desde":null},{"marca":"Renault","modelo":"Duster","motor":"1.3 / 1.6 / 2.0","desde":null},{"marca":"Renault","modelo":"Fluence","motor":"1.6 / 2.0","desde":null}],"medidas":{"alto":"75","dext":"65","rosca":"M20x1,5","junta":"62x52"},"forma":"unidad sellada","photo":1},{"code":"EF1089","type":"aceite","equiv":[{"marca":"Wega","code":"JFO-0198"},{"marca":"Mann","code":"W 610/3"},{"marca":"Wix","code":"57356.0"},{"marca":"Fram","code":"PH 5343"},{"marca":"Mareno","code":"ML301"},{"marca":"Mahle","code":"OC195"},{"marca":"OEM","code":"1520831U00"}],"apps":[{"marca":"Peugeot","modelo":"4008","motor":"1.6 / 1.8 / 2.0","desde":null}],"medidas":{"alto":"87","dext":"68","rosca":"M20x1.5","junta":"69x63"},"forma":"unidad sellada","pronto":1},{"code":"EF2001","type":"aceite","equiv":[{"marca":"Wega","code":"JFO-0210"},{"marca":"Mann","code":"W 68/1"},{"marca":"Fram","code":"PH 4967"},{"marca":"Mareno","code":"ML328"},{"marca":"OEM","code":"9091503001"}],"apps":[{"marca":"Toyota","modelo":"Etios","motor":"1.5","desde":null},{"marca":"Toyota","modelo":"Yaris","motor":"","desde":null}],"medidas":{"alto":"76","dext":"65","rosca":"3/4x16","junta":"62x52"},"forma":"unidad sellada"},{"code":"EF2011","type":"aceite","equiv":[{"marca":"Wega","code":"JFO-0211"},{"marca":"Mann","code":"W 711/80"},{"marca":"Fram","code":"PH 3614"},{"marca":"Mareno","code":"ML304"},{"marca":"OEM","code":"9091503002"}],"apps":[],"medidas":{"alto":"86","dext":"75","rosca":"3/4x16","junta":"72x62"},"forma":"unidad sellada"},{"code":"EF2090","type":"aceite","equiv":[{"marca":"Wega","code":"JFO-0209"},{"marca":"Mann","code":"W 6020"},{"marca":"Wix","code":"WL10470A"},{"marca":"Fram","code":"PH 11447"},{"marca":"Mareno","code":"ML335"},{"marca":"OEM","code":"90915TA005"}],"apps":[{"marca":"Toyota","modelo":"Etios","motor":"1.5","desde":null}],"medidas":{"alto":"52","dext":"65","rosca":"3/4x16","junta":"62x52"},"forma":"unidad sellada"},{"code":"EF4001","type":"aceite","equiv":[{"marca":"Wega","code":"JFO-0410"},{"marca":"Mann","code":"W 610/3"},{"marca":"Wix","code":"WL7134"},{"marca":"Fram","code":"PH 8999"},{"marca":"Mahle","code":"OC115"},{"marca":"OEM","code":"15400PLMA02"}],"apps":[],"medidas":{"alto":"89","dext":"68","rosca":"M20x1.5","junta":"62x52"},"forma":"unidad sellada","pronto":1},{"code":"EF4090","type":"aceite","equiv":[{"marca":"Wega","code":"JFO-0409"},{"marca":"Mann","code":"W 814/80"},{"marca":"Fram","code":"PH 3593A"},{"marca":"OEM","code":"15400PH1F03"}],"apps":[],"medidas":{"alto":"77","dext":"80","rosca":"M20x1.5","junta":"62x52"},"forma":"unidad sellada","pronto":1},{"code":"EF5029","type":"aceite","equiv":[{"marca":"Wega","code":"JFO-0592"},{"marca":"OEM","code":"2631027420"}],"apps":[],"medidas":{"alto":"145","dext":"85","rosca":"3/4x16"},"forma":"unidad sellada","pronto":1},{"code":"EF5089","type":"aceite","equiv":[{"marca":"Wega","code":"JFO-0598"},{"marca":"Mann","code":"W 811/80"},{"marca":"Wix","code":"51334"},{"marca":"Fram","code":"PH 2856"},{"marca":"Mahle","code":"OC297"},{"marca":"OEM","code":"2630035054"}],"apps":[],"medidas":{"alto":"76","dext":"80","rosca":"M20x1.5","junta":"62x52"},"forma":"unidad sellada","pronto":1},{"code":"EF9010","type":"aceite","equiv":[{"marca":"Wega","code":"JFO-0H01"},{"marca":"Mann","code":"W 811/8"},{"marca":"Wix","code":"51334.0"},{"marca":"OEM","code":"2630035503"}],"apps":[],"medidas":{"alto":"80..3","dext":"77","rosca":"M20x1.5","junta":"66x56"},"forma":"unidad sellada","pronto":1},{"code":"F1068","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-2067"},{"marca":"Mann","code":"WK 842/4"},{"marca":"Wix","code":"WF8045"},{"marca":"Fram","code":"P 5328"},{"marca":"Mareno","code":"MC168"},{"marca":"OEM","code":"2TA127401"}],"apps":[{"marca":"Volkswagen","modelo":"Gol","motor":"1.0 / 1.6 / 1.8 / 1.9 / 2.0","desde":null},{"marca":"Volkswagen","modelo":"Polo","motor":"1.6 / 1.9","desde":null},{"marca":"Volkswagen","modelo":"Saveiro","motor":"1.6d / 1.9d","desde":null},{"marca":"Volkswagen","modelo":"Caddy","motor":"1.6 / 1.9d","desde":null},{"marca":"Volkswagen","modelo":"Passant","motor":"1.9 / 1.8 / 2.5 91","desde":null}],"medidas":{"alto":"174","dext":"82"},"forma":"sealed unit","pronto":1},{"code":"F1175","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-2174"},{"marca":"Mann","code":"WK 11027"},{"marca":"Mareno","code":"MC188"},{"marca":"OEM","code":"KV6Z-9155-A"}],"apps":[{"marca":"Ford","modelo":"Ranger","motor":"2.0 / 3.0","desde":2023}],"medidas":{"alto":"216","dext":"112"},"forma":"sealed unit","pronto":1},{"code":"F1206","type":"combustible","equiv":[{"marca":"Wega","code":"JFC-206"},{"marca":"Fram","code":"C 11507"},{"marca":"OEM","code":"233900L050"}],"apps":[{"marca":"Toyota","modelo":"Hilux","motor":"2.5 / 2.8 / 3.0 99","desde":null},{"marca":"Toyota","modelo":"Hilux","motor":"2.5 / 3.0","desde":2012}],"medidas":{"alto":"85","dext":"84"},"forma":"coil","pronto":1},{"code":"F1208/3","type":"combustible","equiv":[{"marca":"Wega","code":"JFC-207/3"},{"marca":"Mann","code":"PU 9023z"},{"marca":"Wix","code":"WF10562A"},{"marca":"Fram","code":"CS 12054"},{"marca":"Mareno","code":"MC033"},{"marca":"Mahle","code":"KX570D"},{"marca":"OEM","code":"233900L070"}],"apps":[{"marca":"Toyota","modelo":"Hilux","motor":"2.4 / 2.8","desde":2015},{"marca":"Toyota","modelo":"Hilux","motor":"2.8","desde":2022}],"medidas":{"alto":"110","dext":"84","dint":"25"},"forma":"coil","pronto":1},{"code":"F1218","type":"combustible","equiv":[{"marca":"Wega","code":"JFC-217"},{"marca":"OEM","code":"2339000000000000"}],"apps":[{"marca":"Toyota","modelo":"Hilux","motor":"2.4 / 2.8","desde":2015},{"marca":"Toyota","modelo":"Hilux","motor":"2.8","desde":2022}],"medidas":{"alto":"104","dext":"78.5","rosca":"M14 x 1.5"},"forma":"coil","pronto":1},{"code":"F1230","type":"combustible","equiv":[{"marca":"Wega","code":"JFC-239"},{"marca":"OEM","code":"2330031120"}],"apps":[{"marca":"Toyota","modelo":"Hilux SW4","motor":"2.7 / 4.0","desde":2009}],"medidas":{"alto":"157","dext":"66"},"forma":"metal","pronto":1},{"code":"F1284","type":"combustible","equiv":[{"marca":"Wega","code":"JFC-283"},{"marca":"OEM","code":"2330030450"}],"apps":[{"marca":"Toyota","modelo":"Hilux","motor":"2.5 / 2.8 / 3.0 99","desde":null},{"marca":"Toyota","modelo":"Hilux","motor":"2.5 / 3.0","desde":2012}],"medidas":{"alto":"68","dext":"50"},"forma":"diesel","pronto":1},{"code":"F1766","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-0767"},{"marca":"OEM","code":"190651"}],"apps":[],"medidas":{"alto":"74","dext":"82","dint":"30"},"forma":"ecological"},{"code":"F1779","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-0770"},{"marca":"OEM","code":"190676"}],"apps":[],"medidas":{"alto":"66","dext":"78","dint":"14.5"},"forma":"ecological"},{"code":"F1795","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-0766"},{"marca":"OEM","code":"190648"}],"apps":[],"medidas":{"alto":"80","dext":"104/81.5","dint":"20"},"forma":"ecological"},{"code":"F1796","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-0795"},{"marca":"OEM","code":"164037803R"}],"apps":[],"medidas":{"alto":"116","dext":"89","dint":"32"},"forma":"ecological"},{"code":"F1911","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-0910"},{"marca":"OEM","code":"8200026237"}],"apps":[],"medidas":{"alto":"187","dext":"109"},"forma":"plastic"},{"code":"F1914","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-0915"},{"marca":"OEM","code":"190182"}],"apps":[],"medidas":{"alto":"134","dext":"108"},"forma":"plastic"},{"code":"F2100","type":"combustible","equiv":[{"marca":"Wega","code":"FCI-1101C"},{"marca":"OEM","code":"156781"}],"apps":[{"marca":"Peugeot","modelo":"206","motor":"1.4 / 1.6 / 2.0","desde":null},{"marca":"Peugeot","modelo":"207","motor":"1.4 / 1.6 / 1.6 hdi / 1.9d / 2.0d","desde":2008},{"marca":"Peugeot","modelo":"208","motor":"1.5 / 1.6 / 1.6 hdi / 1.6 thp","desde":2013},{"marca":"Peugeot","modelo":"—","motor":"1.6","desde":2008},{"marca":"Peugeot","modelo":"3008","motor":"1.6 / 2.0","desde":null},{"marca":"Peugeot","modelo":"307","motor":"1.6 / 2.0 16v","desde":2001},{"marca":"Peugeot","modelo":"308","motor":"1.6 / 16 thp / 2.0","desde":2012},{"marca":"Peugeot","modelo":"408","motor":"1.6 / 2.0","desde":null},{"marca":"Peugeot","modelo":"Partner","motor":"1.4 /1.6 / 1.8","desde":2001},{"marca":"Renault","modelo":"Clio","motor":"1.2","desde":2003},{"marca":"Renault","modelo":"Clio","motor":"1.6","desde":2000},{"marca":"Renault","modelo":"Clio","motor":"1.0 / 1.2 / 1.6","desde":2012},{"marca":"Renault","modelo":"Duster","motor":"1.3 / 1.6 / 2.0","desde":null},{"marca":"Renault","modelo":"Fluence","motor":"1.6 / 2.0","desde":null},{"marca":"Renault","modelo":"Kwid","motor":"1.0","desde":null},{"marca":"Renault","modelo":"Megane","motor":"1.6 / 2.0 97","desde":null},{"marca":"Renault","modelo":"Sandero","motor":"","desde":2008},{"marca":"Renault","modelo":"Captur Life","motor":"1,6 16v 115cv","desde":2017}],"medidas":{"alto":"137","dext":"55"},"forma":"metal","photo":1},{"code":"F2104","type":"combustible","equiv":[{"marca":"Wega","code":"FCI-1105A"},{"marca":"OEM","code":"251201511H"}],"apps":[],"medidas":{"alto":"157","dext":"81"},"forma":"metal"},{"code":"F2110","type":"combustible","equiv":[{"marca":"Wega","code":"FCI-1110S"},{"marca":"OEM","code":"90353562"}],"apps":[{"marca":"Chevrolet","modelo":"Agile","motor":"1.4","desde":null},{"marca":"Chevrolet","modelo":"Astra","motor":"1.7 / 1.8 / 2.0","desde":null},{"marca":"Chevrolet","modelo":"Celta","motor":"1.4","desde":null},{"marca":"Chevrolet","modelo":"Corsa","motor":"1.0 / 1.4 / 1.6","desde":null},{"marca":"Chevrolet","modelo":"Meriva","motor":"1.8","desde":null},{"marca":"Chevrolet","modelo":"Onix","motor":"1.0 / 1.4","desde":2013},{"marca":"Chevrolet","modelo":"Onix","motor":"1.0 / 1.2 / 1.4","desde":2019},{"marca":"Chevrolet","modelo":"Tracker","motor":"1.0 / 1.2","desde":2020},{"marca":"Chevrolet","modelo":"S10","motor":"2.2 98","desde":null},{"marca":"Chevrolet","modelo":"Spin","motor":"1.8 8V","desde":2012},{"marca":"Fiat","modelo":"Palio","motor":"1.0 al 1.8","desde":null},{"marca":"Citroen","modelo":"C3","motor":"1.5 / 1.6","desde":2012},{"marca":"Audi","modelo":"A3","motor":"1.6 FSI","desde":2003},{"marca":"Audi","modelo":"A3","motor":"2.0","desde":2004}],"medidas":{"alto":"171","dext":"55"},"forma":"metal"},{"code":"F2111","type":"combustible","equiv":[{"marca":"Wega","code":"FCI-1111S"},{"marca":"OEM","code":"7585348"}],"apps":[{"marca":"Fiat","modelo":"Tipo","motor":"1.6 EFI 94","desde":null},{"marca":"Fiat","modelo":"Tipo","motor":"1.6 8v / 16v 90","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.0 / 1.1","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.3d / 1.3 Fire","desde":null}],"medidas":{"alto":"123","dext":"55"},"forma":"plastic","photo":1},{"code":"F2260","type":"combustible","equiv":[{"marca":"Wega","code":"FCI-1661"},{"marca":"OEM","code":"51977028"}],"apps":[{"marca":"Fiat","modelo":"Cronos","motor":"1.0 / 1.3 / 1.8","desde":2017},{"marca":"Fiat","modelo":"Mobi","motor":"1.0","desde":null},{"marca":"Fiat","modelo":"Toro","motor":"1.3 / 1.8 / 2.0","desde":null}],"medidas":{"alto":"160","dext":"55"},"forma":"plastic","photo":1},{"code":"F2287","type":"combustible","equiv":[{"marca":"Wega","code":"Fci-1288"},{"marca":"OEM","code":"1JO201511A"}],"apps":[],"medidas":{"alto":"170","dext":"82"},"forma":"metal"},{"code":"F2302","type":"combustible","equiv":[{"marca":"Wega","code":"Fci-1303"},{"marca":"OEM","code":"6Q0201051A"}],"apps":[],"medidas":{"alto":"165","dext":"61"},"forma":"metal"},{"code":"F2609","type":"combustible","equiv":[{"marca":"Wega","code":"FCI-1600"},{"marca":"OEM","code":"46416684"}],"apps":[{"marca":"Fiat","modelo":"Cronos","motor":"1.0 / 1.3 / 1.8","desde":2017},{"marca":"Fiat","modelo":"Duna","motor":"1.3i 99","desde":null},{"marca":"Fiat","modelo":"Palio","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.0 / 1.1","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.0 / 1.3 / 1.4","desde":2010},{"marca":"Fiat","modelo":"Strada","motor":"1.3 / 1.4","desde":null},{"marca":"Fiat","modelo":"500","motor":"1.4","desde":2009}],"medidas":{"alto":"175","dext":"50"},"forma":"plastic"},{"code":"F2619","type":"combustible","equiv":[{"marca":"Wega","code":"FCI-1610"},{"marca":"OEM","code":"50015864"}],"apps":[{"marca":"Fiat","modelo":"Tipo","motor":"1.6 EFI 94","desde":null},{"marca":"Fiat","modelo":"Tipo","motor":"1.6 8v / 16v 90","desde":null},{"marca":"Fiat","modelo":"Tipo","motor":"1.6 94","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.0 / 1.1","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.3d/ 1.3 Fire","desde":null},{"marca":"Fiat","modelo":"Fiorino","motor":"1.4 Fire","desde":null}],"medidas":{"alto":"165","dext":"58"},"forma":"plastic","photo":1},{"code":"F2629","type":"combustible","equiv":[{"marca":"Wega","code":"Fci-1620"},{"marca":"OEM","code":"377133511A"}],"apps":[{"marca":"Volkswagen","modelo":"Fox","motor":"1.6","desde":2004},{"marca":"Volkswagen","modelo":"—","motor":"1.6","desde":2008},{"marca":"Volkswagen","modelo":"Gol","motor":"1.0 / 1.6 / 1.8 / 1.9 / 2.0","desde":null},{"marca":"Volkswagen","modelo":"Saveiro","motor":"1.6","desde":null},{"marca":"Volkswagen","modelo":"Caddy","motor":"1.6 / 1.9d","desde":null},{"marca":"Volkswagen","modelo":"Suran","motor":"1.6","desde":2007},{"marca":"Renault","modelo":"Sandero","motor":"","desde":2012}],"medidas":{"alto":"175","dext":"75"},"forma":"plastic","photo":1},{"code":"F2639","type":"combustible","equiv":[{"marca":"Wega","code":"Fci-1630"},{"marca":"OEM","code":"7700845973"}],"apps":[{"marca":"Volkswagen","modelo":"Fox","motor":"1.6 msi","desde":2015},{"marca":"Volkswagen","modelo":"Fox","motor":"1.6","desde":2010},{"marca":"Volkswagen","modelo":"Gol Trend / Voyage","motor":"","desde":null},{"marca":"Volkswagen","modelo":"UP","motor":"1.0","desde":null},{"marca":"Volkswagen","modelo":"Vento","motor":"1.4 / 1.9 / 2.0 / 2.5","desde":null},{"marca":"Volkswagen","modelo":"Saveiro","motor":"1.6","desde":null},{"marca":"Volkswagen","modelo":"Suran","motor":"1.6","desde":2007},{"marca":"Fiat","modelo":"Uno","motor":"1.0 / 1.3 / 1.4","desde":2010},{"marca":"Peugeot","modelo":"206","motor":"1.4 / 1.6 / 2.0","desde":null},{"marca":"Peugeot","modelo":"207","motor":"1.4 / 1.6","desde":2008},{"marca":"Peugeot","modelo":"207","motor":"1.6 / 1.6 HDI","desde":2010},{"marca":"Peugeot","modelo":"207","motor":"1.9d / 2.0d","desde":null},{"marca":"Peugeot","modelo":"208","motor":"1.5","desde":2013},{"marca":"Peugeot","modelo":"208","motor":"1.6","desde":2013},{"marca":"Peugeot","modelo":"208","motor":"1.6 hdi","desde":2013},{"marca":"Peugeot","modelo":"208","motor":"1.6 thp","desde":2013}],"medidas":{"alto":"150","dext":"55"},"forma":"plastic"},{"code":"F2659","type":"combustible","equiv":[{"marca":"Wega","code":"FCI-1650"},{"marca":"OEM","code":"93312682"}],"apps":[],"medidas":{"alto":"175","dext":"75"},"forma":"plastic"},{"code":"F2669","type":"combustible","equiv":[{"marca":"Wega","code":"FCI-1660"},{"marca":"OEM","code":"25161062"}],"apps":[{"marca":"Chevrolet","modelo":"Agile","motor":"1.4","desde":null},{"marca":"Chevrolet","modelo":"Astra","motor":"1.7 / 1.8 / 2.0","desde":null},{"marca":"Chevrolet","modelo":"Celta","motor":"1.4","desde":null},{"marca":"Chevrolet","modelo":"Corsa","motor":"1.0 / 1.4 / 1.6","desde":null},{"marca":"Chevrolet","modelo":"Meriva","motor":"1.8","desde":null},{"marca":"Chevrolet","modelo":"Onix","motor":"1.0 / 1.2 / 1.4","desde":2013},{"marca":"Chevrolet","modelo":"Prisma","motor":"1.4","desde":2011},{"marca":"Chevrolet","modelo":"Tracker","motor":"1.0 / 1.2","desde":2020},{"marca":"Chevrolet","modelo":"S10","motor":"2.2 98","desde":null},{"marca":"Chevrolet","modelo":"Spin","motor":"1.8 8V","desde":2012},{"marca":"Fiat","modelo":"Argo","motor":"1.0 / 1.3 / 1.8","desde":2017},{"marca":"Fiat","modelo":"Palio","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Punto","motor":"","desde":null},{"marca":"Fiat","modelo":"Siena","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Fiorino","motor":"1.4","desde":2014},{"marca":"Fiat","modelo":"Strada","motor":"1.3 / 1.4 / 1.7d / 1.8 / 2.0","desde":null},{"marca":"Fiat","modelo":"Toro","motor":"1.3 / 1.8 / 2.0","desde":null},{"marca":"Fiat","modelo":"Pulse","motor":"1.0 / 1.3","desde":2022},{"marca":"Fiat","modelo":"Idea","motor":"1.4 / 1.8","desde":2006},{"marca":"Toyota","modelo":"Corolla","motor":"","desde":2016},{"marca":"Honda","modelo":"Civic","motor":"2.0","desde":2016},{"marca":"Honda","modelo":"HRV","motor":"1.5 172cv","desde":2019}],"medidas":{"alto":"160","dext":"55"},"forma":"plastic"},{"code":"F2693","type":"combustible","equiv":[{"marca":"Wega","code":"FCI-1694"},{"marca":"OEM","code":"92076590"}],"apps":[{"marca":"Chevrolet","modelo":"Spin","motor":"1.8 8V","desde":2012},{"marca":"Ford","modelo":"Ecosport","motor":"1.5 / 1.6 / 2.0","desde":2012},{"marca":"Ford","modelo":"Fiesta","motor":"1.6","desde":2010},{"marca":"Ford","modelo":"Focus","motor":"1.6 / 2.0","desde":2013},{"marca":"Ford","modelo":"Ka","motor":"1.5","desde":2016}],"medidas":{"alto":"160","dext":"62"},"forma":"plastic"},{"code":"F2694","type":"combustible","equiv":[{"marca":"Wega","code":"FCI-1695"},{"marca":"OEM","code":"5S659155AA"}],"apps":[],"medidas":{"alto":"190","dext":"50"},"forma":"plastic"},{"code":"F2889","type":"combustible","equiv":[{"marca":"Wega","code":"FCI-1880"},{"marca":"OEM","code":"98 FU 9155 AA"}],"apps":[],"medidas":{"alto":"139","dext":"82"},"forma":"metal"},{"code":"F3059","type":"combustible","equiv":[{"marca":"Wega","code":"Fcd-2058"},{"marca":"OEM","code":"068 127 177 B"}],"apps":[{"marca":"Volkswagen","modelo":"Gol","motor":"1.0 / 1.6 / 1.8 / 1.9 / 2.0","desde":null},{"marca":"Volkswagen","modelo":"Saveiro","motor":"1.6d/1.9d","desde":null},{"marca":"Chevrolet","modelo":"Astra","motor":"1.7 / 1.8 / 2.0","desde":null},{"marca":"Chevrolet","modelo":"S10","motor":"2.5 96","desde":null}],"medidas":{"alto":"156","dext":"82","rosca":"M16x1,5-6H","junta":"72x62"},"forma":"sealed unit"},{"code":"F3060","type":"combustible","equiv":[{"marca":"Wega","code":"Fcd-2058B"},{"marca":"OEM","code":"99419058"}],"apps":[{"marca":"Volkswagen","modelo":"Gol","motor":"1.0 / 1.6 / 1.8 / 1.9 / 2.0","desde":null},{"marca":"Ford","modelo":"Ranger","motor":"2.5 td Maxion 98","desde":null},{"marca":"Ford","modelo":"Ranger","motor":"2.5 td Maxion","desde":2000},{"marca":"Ford","modelo":"Ranger","motor":"2.5 TD Maxion HS","desde":2000},{"marca":"Ford","modelo":"F100 HSD TD XL / XLT","motor":"2.5TD Maxion HS","desde":1996},{"marca":"Ford","modelo":"F100","motor":"3.9 99","desde":null},{"marca":"Ford","modelo":"F100 TD Intercooler - Cummins TD-14","motor":"3.9","desde":null},{"marca":"Ford","modelo":"F100 XL","motor":"4.9i Maxion","desde":1996},{"marca":"Fiat","modelo":"Duna","motor":"1.3 89","desde":null},{"marca":"Fiat","modelo":"Duna","motor":"1.7 DIESEL 97","desde":null},{"marca":"Fiat","modelo":"Palio","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Siena","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Tipo","motor":"1.7 / 1.9 DIESEL","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.3d / 1.3 fire","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.7d / 1.9d","desde":null},{"marca":"Fiat","modelo":"Ducato","motor":"1.9d 8V 96 99","desde":null},{"marca":"Fiat","modelo":"Ducato","motor":"2.5 / 2.8","desde":2006},{"marca":"Fiat","modelo":"Fiorino","motor":"1.3d 89","desde":null},{"marca":"Fiat","modelo":"Fiorino","motor":"1.7d","desde":null},{"marca":"Fiat","modelo":"Strada","motor":"1.7d / 1.8","desde":null}],"medidas":{"alto":"147","dext":"76","rosca":"M16x1,5-6H","junta":"72x62"},"forma":"sealed unit","photo":1},{"code":"F9776","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-0775"},{"marca":"Mahle","code":"KX212"},{"marca":"OEM","code":"905411410037"}],"apps":[{"marca":"Ford","modelo":"Ranger","motor":"3.2 20v 2012","desde":2011}],"medidas":{"alto":"107","dext":"72","dint":"14.5 / blind"},"forma":"ecological","pronto":1},{"code":"F9786","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-0785"},{"marca":"OEM","code":"AB39/9155/DD/"}],"apps":[{"marca":"Ford","modelo":"Ranger","motor":"2.2 / 2.5 / 3.2","desde":2012}],"medidas":{"alto":"86","dext":"84","dint":"8 / 38"},"forma":"ecological"},{"code":"F9798","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-0797"},{"marca":"Mann","code":"PU 9009z Kit"},{"marca":"Wix","code":"WF8493"},{"marca":"Fram","code":"P 10148"},{"marca":"Mareno","code":"MC184"},{"marca":"Mahle","code":"KX338/22"},{"marca":"OEM","code":"16405-00Q0H"}],"apps":[{"marca":"Renault","modelo":"Alaska","motor":"2.3","desde":2020},{"marca":"Nissan","modelo":"Frontier","motor":"2.3","desde":2018}],"medidas":{"alto":"150","dext":"85","dint":"12 / 22"},"forma":"ecological","pronto":1},{"code":"F9809","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-0808"},{"marca":"Mareno","code":"MC051"},{"marca":"OEM","code":"KU2J9155AA"}],"apps":[{"marca":"Ford","modelo":"Ranger","motor":"2.2 / 2.5 / 3.2","desde":2012}],"medidas":{"alto":"90","dext":"85 / 63","dint":"22 / blind"},"forma":"ecological","pronto":1},{"code":"F9813","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-0812"},{"marca":"Mareno","code":"MC052"}],"apps":[{"marca":"Ford","modelo":"Ranger","motor":"2.2 / 3.2","desde":2021}],"medidas":{"alto":"158","dext":"80","dint":"20"},"forma":"ecological","pronto":1},{"code":"F9819","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-0810"},{"marca":"Mareno","code":"MC053"},{"marca":"OEM","code":"JB3G9176AA"}],"apps":[{"marca":"Ford","modelo":"Ranger Raptor","motor":"2,0 Panther Bi-Turbo 213CV","desde":2020}],"medidas":{"alto":"127","dext":"90","dint":"44/20 / 23"},"forma":"ecological","pronto":1},{"code":"F9918","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-0919"},{"marca":"Mann","code":"WK 9016"},{"marca":"Wix","code":"WF8465"},{"marca":"Fram","code":"P 10695"},{"marca":"Mareno","code":"MC181"},{"marca":"OEM","code":"2H0127401A"}],"apps":[{"marca":"Volkswagen","modelo":"Amarok","motor":"2.0 / 3.0","desde":null}],"medidas":{"alto":"204","dext":"84"},"forma":"plastic","pronto":1},{"code":"F9921","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-0922"},{"marca":"Mann","code":"WK 10034z"},{"marca":"Wix","code":"WF8580"},{"marca":"Fram","code":"PS 12053"},{"marca":"Mareno","code":"MC182"},{"marca":"Mahle","code":"KL1079"},{"marca":"OEM","code":"2H0127401D"}],"apps":[{"marca":"Volkswagen","modelo":"Amarok","motor":"2.0 / 3.0","desde":null}],"medidas":{"alto":"220","dext":"90"},"forma":"plastic","pronto":1},{"code":"F9922","type":"combustible","equiv":[{"marca":"Wega","code":"FCD-0923"},{"marca":"Mann","code":"WK 10046z"},{"marca":"Fram","code":"P 12462"},{"marca":"Mareno","code":"MC192"},{"marca":"OEM","code":"2H6127401C"}],"apps":[{"marca":"Volkswagen","modelo":"Amarok","motor":"2.0 / 3.0","desde":null}],"medidas":{"alto":"223","dext":"90"},"forma":"plastic","pronto":1},{"code":"H1010","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-1100"},{"marca":"Mann","code":"CU 2939"},{"marca":"Wix","code":"WP10303"},{"marca":"Fram","code":"CF 9922"},{"marca":"Mareno","code":"MH506"},{"marca":"OEM","code":"1K0819644"}],"apps":[{"marca":"Volkswagen","modelo":"Vento","motor":"1.4 / 1.9 / 2.0 / 2.5","desde":null},{"marca":"Volkswagen","modelo":"Golf","motor":"2.0","desde":2009},{"marca":"Volkswagen","modelo":"Tiguan","motor":"2.0","desde":2009},{"marca":"Volkswagen","modelo":"Suran","motor":"1.6","desde":2007},{"marca":"Audi","modelo":"A3","motor":"1.4","desde":2007},{"marca":"Audi","modelo":"A3","motor":"1.6 FSI","desde":2003},{"marca":"Audi","modelo":"A3","motor":"1.6","desde":2004},{"marca":"Audi","modelo":"A3","motor":"1.8","desde":2006},{"marca":"Audi","modelo":"A3","motor":"1.9","desde":2004},{"marca":"Audi","modelo":"A3","motor":"2.0","desde":2004},{"marca":"Audi","modelo":"A3","motor":"2.0 / 3.2","desde":2005},{"marca":"Audi","modelo":"A4","motor":"2.5","desde":2005},{"marca":"Audi","modelo":"A4","motor":"3.0","desde":2003},{"marca":"Audi","modelo":"Q3","motor":"2.0","desde":2011},{"marca":"Audi","modelo":"Q3","motor":"2.5","desde":2014},{"marca":"Audi","modelo":"Q3","motor":"1.4","desde":2016}],"medidas":{"lxah":"288 × 213 × 27"},"forma":"non woven","pronto":1},{"code":"H1104","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-1140"},{"marca":"Mann","code":"CU 2842"},{"marca":"Wix","code":"WP9166"},{"marca":"Fram","code":"CF 9881"},{"marca":"Mareno","code":"MH515"},{"marca":"OEM","code":"7H0819631A"}],"apps":[{"marca":"Volkswagen","modelo":"Amarok","motor":"2.0 / 3.0","desde":null}],"medidas":{"lxah":"278 × 218.5 × 32"},"pronto":1},{"code":"H1192","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-1129F"},{"marca":"Mann","code":"CU 26021"},{"marca":"Wix","code":"WP2170"},{"marca":"Mareno","code":"MH522"},{"marca":"Mahle","code":"LA816/3"},{"marca":"OEM","code":"2Q0819644"}],"apps":[{"marca":"Volkswagen","modelo":"Polo","motor":"1.6","desde":2015},{"marca":"Volkswagen","modelo":"Tera","motor":"1.6 MSI","desde":2025},{"marca":"Volkswagen","modelo":"Tera","motor":"1.0 TSI","desde":2025},{"marca":"Volkswagen","modelo":"Nivus","motor":"1.0 Turbo TSI 128cv","desde":2020},{"marca":"Volkswagen","modelo":"Nivus","motor":"1.0 170cv 200TSI","desde":2020},{"marca":"Volkswagen","modelo":"T-Cross","motor":"1.6 16v 110cv MSI","desde":2019},{"marca":"Volkswagen","modelo":"T-Cross","motor":"1.0 12v 128cv","desde":2019},{"marca":"Volkswagen","modelo":"T-Cross","motor":"1.4 16v 150cv","desde":2019},{"marca":"Volkswagen","modelo":"Virtus","motor":"1.0 / 1.4 / 1.6","desde":2018}],"medidas":{"lxah":"252.5 × 222 × 30"},"pronto":1},{"code":"H1216","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-2161"},{"marca":"Mann","code":"CU 13002/1"},{"marca":"Fram","code":"CF 12018"},{"marca":"Mareno","code":"MH954"},{"marca":"OEM","code":"871390D080"}],"apps":[{"marca":"Toyota","modelo":"Corolla","motor":"","desde":2016},{"marca":"Toyota","modelo":"Etios","motor":"1.5","desde":null},{"marca":"Toyota","modelo":"Yaris","motor":"","desde":null}],"medidas":{"lxah":"310 × 132 × 24"},"pronto":1},{"code":"H1521","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35112"},{"marca":"Mann","code":"CU 2945"},{"marca":"Wix","code":"WP6928"},{"marca":"Fram","code":"CF 9085"},{"marca":"Mareno","code":"MH407"},{"marca":"Mahle","code":"LA665"},{"marca":"OEM","code":"7700424098"}],"apps":[{"marca":"Renault","modelo":"Clio","motor":"1.2","desde":2003},{"marca":"Renault","modelo":"Clio","motor":"1.2 / 1.5","desde":2005},{"marca":"Renault","modelo":"Clio","motor":"1.6","desde":2000},{"marca":"Renault","modelo":"Clio","motor":"1.5","desde":2012},{"marca":"Renault","modelo":"Clio","motor":"1.0 / 1.2 / 1.6","desde":2012},{"marca":"Renault","modelo":"Logan","motor":"1.5dci","desde":2007},{"marca":"Renault","modelo":"Logan","motor":"1.6","desde":2007},{"marca":"Renault","modelo":"Megane","motor":"1.9 97","desde":null},{"marca":"Renault","modelo":"Kangoo","motor":"1.0 / 1.2 97","desde":null},{"marca":"Renault","modelo":"Kangoo","motor":"1.4 / 1.5 / 1.6 98","desde":null},{"marca":"Renault","modelo":"Kangoo","motor":"1.6","desde":2003},{"marca":"Renault","modelo":"Kangoo","motor":"1.9d 99","desde":null},{"marca":"Renault","modelo":"Kangoo","motor":"1.5 / 1.6","desde":2009},{"marca":"Renault","modelo":"Symbol","motor":"1.5 dCi 65cv","desde":2009},{"marca":"Renault","modelo":"Symbol","motor":"1.6 8v 90cv","desde":2009},{"marca":"Renault","modelo":"Symbol","motor":"1.6 16v 105cv","desde":2009}],"medidas":{"lxah":"230 × 160 × 31"},"pronto":1},{"code":"H1523","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35132"},{"marca":"Mann","code":"CU 2882"},{"marca":"Wix","code":"WP24822"},{"marca":"Fram","code":"CF 5663"},{"marca":"Mareno","code":"MH452"},{"marca":"Mahle","code":"LA31"},{"marca":"OEM","code":"1H0819644"}],"apps":[{"marca":"Volkswagen","modelo":"Bora","motor":"1.9 tdi","desde":null},{"marca":"Volkswagen","modelo":"Gol Trend / Voyage","motor":"","desde":null},{"marca":"Volkswagen","modelo":"Polo","motor":"1.6 / 1.9","desde":null},{"marca":"Volkswagen","modelo":"Golf","motor":"1.6 / 1.8 / 2.0","desde":2000},{"marca":"Volkswagen","modelo":"Passant","motor":"1.9 / 1.8 / 2.5 91","desde":null},{"marca":"Audi","modelo":"A3","motor":"1.6 / 1.8 99","desde":null},{"marca":"Audi","modelo":"A3","motor":"1.9tdi 96","desde":null}],"medidas":{"lxah":"280 × 206 × 25"},"pronto":1},{"code":"H1536","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35163"},{"marca":"Mann","code":"CU 2545"},{"marca":"Wix","code":"WP9036"},{"marca":"Fram","code":"CF 9323"},{"marca":"Mareno","code":"MH508"},{"marca":"Mahle","code":"LA120"},{"marca":"OEM","code":"6Q0820367"}],"apps":[{"marca":"Volkswagen","modelo":"Fox","motor":"1.0","desde":2006},{"marca":"Volkswagen","modelo":"Fox","motor":"1.6","desde":2004},{"marca":"Volkswagen","modelo":"Fox","motor":"1.6","desde":2008},{"marca":"Volkswagen","modelo":"Fox","motor":"1.9 sdi","desde":2008},{"marca":"Volkswagen","modelo":"Fox","motor":"1.6 msi","desde":2015},{"marca":"Volkswagen","modelo":"Fox","motor":"1.6","desde":2010},{"marca":"Volkswagen","modelo":"Gol Trend / Voyage","motor":"","desde":null},{"marca":"Volkswagen","modelo":"Polo","motor":"1.6","desde":2015},{"marca":"Volkswagen","modelo":"Suran","motor":"1.6","desde":2007},{"marca":"Volkswagen","modelo":"Suran","motor":"1.9sdi 8v 64cv","desde":2007}],"medidas":{"lxah":"251 × 216 × 32"},"pronto":1},{"code":"H1538","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35183"},{"marca":"Mann","code":"CU 28009"},{"marca":"Wix","code":"WP2200"},{"marca":"OEM","code":"2365663"}],"apps":[{"marca":"Ford","modelo":"Ranger","motor":"2.0 / 3.0","desde":2023},{"marca":"Ford","modelo":"Maverik EcoBoost","motor":"2.0L Nafta 4x2/4x4","desde":2022}],"medidas":{"lxah":"276 × 225 × 40"},"pronto":1},{"code":"H1575","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35157"},{"marca":"Mann","code":"CU 29110"},{"marca":"Wix","code":"WP6926"},{"marca":"Fram","code":"CF 9071"},{"marca":"Mareno","code":"MH353"},{"marca":"Mahle","code":"LA57"},{"marca":"OEM","code":"6447AZ"}],"apps":[{"marca":"Peugeot","modelo":"206","motor":"1.4","desde":null},{"marca":"Peugeot","modelo":"207","motor":"1.4 / 1.6","desde":2008},{"marca":"Peugeot","modelo":"207","motor":"1.9d / 2.0d","desde":null}],"medidas":{"lxah":"346/234 × 173 × 30"},"forma":"trapezoidal","pronto":1},{"code":"H1577","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35177"},{"marca":"Mann","code":"CU 24006"},{"marca":"Wix","code":"WP2094"},{"marca":"Fram","code":"CF 11548"},{"marca":"Mareno","code":"MH258"},{"marca":"Mahle","code":"LA833"},{"marca":"OEM","code":"AB3919N619A"}],"apps":[{"marca":"Ford","modelo":"Ranger","motor":"2.2 / 2.5 / 3.2","desde":2012},{"marca":"Ford","modelo":"Ranger Raptor","motor":"2,0 Panther Bi-Turbo 213CV","desde":2020},{"marca":"Ford","modelo":"Ranger","motor":"2.2 / 3.2","desde":2021}],"medidas":{"lxah":"234 × 223 × 30"},"pronto":1},{"code":"H2508","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35280"},{"marca":"Mann","code":"CU 26006"},{"marca":"Wix","code":"WP2092"},{"marca":"Fram","code":"CF 11464"},{"marca":"Mareno","code":"MH518"},{"marca":"OEM","code":"1S0820367"}],"apps":[{"marca":"Volkswagen","modelo":"Gol Trend / Voyage","motor":"","desde":null},{"marca":"Volkswagen","modelo":"UP","motor":"1.0","desde":null}],"medidas":{"lxah":"254 × 182 × 36"},"pronto":1},{"code":"H2518","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35281"},{"marca":"Mann","code":"CU 26009"},{"marca":"Mareno","code":"MH520"},{"marca":"OEM","code":"5Q0819644"}],"apps":[{"marca":"Volkswagen","modelo":"Golf","motor":"1.4 / 2.0 ->","desde":2012},{"marca":"Volkswagen","modelo":"Taos 250TSI","motor":"1.4 150cv TSI","desde":2021},{"marca":"Volkswagen","modelo":"Tiguan Allspace","motor":"1.4 TSI 150cv","desde":2018},{"marca":"Audi","modelo":"A3","motor":"1.8","desde":2013},{"marca":"Audi","modelo":"A3","motor":"2.0 / 1.4","desde":2013},{"marca":"Audi","modelo":"Q2","motor":"1.4 / 2.0","desde":2016},{"marca":"Audi","modelo":"Q3","motor":"2.0","desde":2018}],"medidas":{"lxah":"254 × 235 × 32"},"pronto":1},{"code":"H2597","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35279"},{"marca":"Mann","code":"CU 3162"},{"marca":"Wix","code":"WP10293"},{"marca":"Fram","code":"CF 9084"},{"marca":"Mareno","code":"MH503"},{"marca":"Mahle","code":"LA591"},{"marca":"OEM","code":"377819638"}],"apps":[{"marca":"Volkswagen","modelo":"Gol","motor":"1.0 / 1.6 / 1.8 / 1.9 / 2.0","desde":null},{"marca":"Volkswagen","modelo":"Saveiro","motor":"1.6","desde":null},{"marca":"Volkswagen","modelo":"Saveiro","motor":"1.6d / 1.9d","desde":null},{"marca":"Volkswagen","modelo":"Caddy","motor":"1.6 / 1.9d","desde":null}],"medidas":{"lxah":"304 × 158 × 27"},"pronto":1},{"code":"H3179","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-1397"},{"marca":"Mann","code":"CU 22019"},{"marca":"Wix","code":"WP10285"},{"marca":"Fram","code":"CF 9691"},{"marca":"Mareno","code":"MH409"},{"marca":"OEM","code":"272773223R"}],"apps":[{"marca":"Renault","modelo":"Duster","motor":"1.3 / 1.6 / 2.0","desde":null},{"marca":"Renault","modelo":"Logan","motor":"1.6","desde":2007},{"marca":"Renault","modelo":"Megane","motor":"","desde":2011},{"marca":"Renault","modelo":"Sandero","motor":"","desde":2008},{"marca":"Renault","modelo":"Oroch","motor":"1.6 16v 110cv","desde":2015},{"marca":"Renault","modelo":"Oroch","motor":"2.0 16v 148cv","desde":2015}],"medidas":{"lxah":"216 × 196 × 20"},"pronto":1},{"code":"H3199","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-1399"},{"marca":"Mann","code":"CU 20030"},{"marca":"Fram","code":"CF 11686"},{"marca":"Mareno","code":"MH412"},{"marca":"OEM","code":"272771578R"}],"apps":[{"marca":"Renault","modelo":"Clio","motor":"1.0 / 1.2 / 1.6","desde":2012},{"marca":"Renault","modelo":"Duster","motor":"1.3 / 1.6 / 2.0","desde":null},{"marca":"Renault","modelo":"Logan","motor":"1.6","desde":2007},{"marca":"Renault","modelo":"Logan","motor":"1.6","desde":2017},{"marca":"Renault","modelo":"Sandero","motor":"","desde":2012},{"marca":"Renault","modelo":"Captur Life","motor":"1.6 16v 115cv","desde":2017},{"marca":"Renault","modelo":"Captur Intense / Zen","motor":"2.0 16v 143cv","desde":2017},{"marca":"Renault","modelo":"Captur","motor":"1.3 Turbo 16v 170cv","desde":2021},{"marca":"Renault","modelo":"Oroch","motor":"1.3 TCE 150cv","desde":2021},{"marca":"Nissan","modelo":"Kicks","motor":"1.6","desde":null}],"medidas":{"lxah":"215 × 198 × 35"},"pronto":1},{"code":"H3512","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35321"},{"marca":"Mann","code":"CU 2629"},{"marca":"Wix","code":"WP9280"},{"marca":"Fram","code":"CF 9478"},{"marca":"Mareno","code":"MH205"},{"marca":"Mahle","code":"LA422"},{"marca":"OEM","code":"7082301"}],"apps":[{"marca":"Fiat","modelo":"Palio","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Siena","motor":"1.0 al 1.8","desde":null},{"marca":"Fiat","modelo":"Strada","motor":"1.3 / 1.4","desde":null},{"marca":"Fiat","modelo":"Strada","motor":"1.7d / 1.8","desde":null},{"marca":"Fiat","modelo":"Strada","motor":"1.3 / 1.4","desde":2014},{"marca":"Fiat","modelo":"Idea","motor":"1.4 / 1.8","desde":2006},{"marca":"Fiat","modelo":"Idea","motor":"1.6","desde":2010}],"medidas":{"lxah":"257 × 163 × 21.5"},"pronto":1},{"code":"H3532","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35323"},{"marca":"Mann","code":"CU 20006"},{"marca":"Fram","code":"CF 11726"},{"marca":"Mareno","code":"MH214"},{"marca":"Mahle","code":"LA633"},{"marca":"OEM","code":"51836363"}],"apps":[{"marca":"Fiat","modelo":"Argo / Cronos","motor":"1.0 / 1.3 / 1.8","desde":2017},{"marca":"Fiat","modelo":"Mobi","motor":"1.0","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.0 / 1.1","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.3d / 1.3 fire","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.7d / 1.9d","desde":null},{"marca":"Fiat","modelo":"Uno","motor":"1.0 / 1.3 / 1.4","desde":2010},{"marca":"Fiat","modelo":"Fiorino","motor":"1.4","desde":2014},{"marca":"Fiat","modelo":"Strada","motor":"1.3 / 1.4","desde":2014},{"marca":"Fiat","modelo":"Pulse","motor":"1.0 / 1.3","desde":2022}],"medidas":{"lxah":"195 × 187 × 30"},"pronto":1},{"code":"H3554/2","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35345-2"},{"marca":"Mann","code":"CU 21000-2"},{"marca":"Fram","code":"CF 10205-2"},{"marca":"OEM","code":"1609428080"}],"apps":[{"marca":"Peugeot","modelo":"207","motor":"1.4 / 1.6","desde":2008},{"marca":"Peugeot","modelo":"207","motor":"1.6 / 1.6 hdi","desde":2010}],"medidas":{"lxah":"204 × 155 × 30 150 × 155 × 30"},"forma":"non woven","pronto":1},{"code":"H3564","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35346F"},{"marca":"Mann","code":"CU 2433"},{"marca":"Wix","code":"WP9110"},{"marca":"Fram","code":"CF 9666"},{"marca":"Mareno","code":"MH254"},{"marca":"Mahle","code":"LA169"},{"marca":"OEM","code":"1585216"}],"apps":[{"marca":"Ford","modelo":"Ecosport","motor":"1.6 zetec","desde":2003},{"marca":"Ford","modelo":"Ecosport","motor":"2.0","desde":2004},{"marca":"Ford","modelo":"Fiesta","motor":"1.4 / 1.6","desde":2002}],"medidas":{"lxah":"239 × 189 × 35"},"pronto":1},{"code":"H3574","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35347F"},{"marca":"Mann","code":"CU 2436"},{"marca":"Wix","code":"WP9360"},{"marca":"Fram","code":"CF 11670"},{"marca":"Mareno","code":"MH257"},{"marca":"Mahle","code":"LA463"},{"marca":"OEM","code":"1701022"}],"apps":[{"marca":"Ford","modelo":"Ecosport","motor":"1.5 / 1.6 / 2.0","desde":2012},{"marca":"Ford","modelo":"Ecosport","motor":"1.5 / 2.0","desde":2017},{"marca":"Ford","modelo":"Fiesta","motor":"1.6","desde":2010},{"marca":"Ford","modelo":"Ka","motor":"1.5","desde":2016},{"marca":"Renault","modelo":"Duster","motor":"1.3 / 1.6 / 2.0","desde":null},{"marca":"Renault","modelo":"Logan","motor":"1.6","desde":2007},{"marca":"Renault","modelo":"Megane","motor":"","desde":2011},{"marca":"Renault","modelo":"Sandero","motor":"","desde":2008},{"marca":"Renault","modelo":"Oroch","motor":"1.6 16v 110cv","desde":2015},{"marca":"Renault","modelo":"Oroch","motor":"2.0 16v 148cv","desde":2015}],"medidas":{"lxah":"242 × 190 × 25"},"pronto":1},{"code":"H4125/2","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-1452-2"},{"marca":"Mann","code":"CU 26025-2"},{"marca":"Wix","code":"WP2218"},{"marca":"Mahle","code":"LC487002"},{"marca":"OEM","code":"9833350880"}],"apps":[{"marca":"Peugeot","modelo":"208","motor":"1.2 / 1.6","desde":2020},{"marca":"Citroen","modelo":"C3","motor":"1.0","desde":2015}],"medidas":{"lxah":"255 × 83 × 30 255 × 83 × 30"},"forma":"non woven","pronto":1},{"code":"H4144/2","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-1444-2"},{"marca":"Mann","code":"CU 21000-2"},{"marca":"Wix","code":"WP9256"},{"marca":"Fram","code":"CF 10204-2"},{"marca":"Mareno","code":"MH360"},{"marca":"Mahle","code":"LA1099/S"},{"marca":"OEM","code":"6447VY"}],"apps":[{"marca":"Peugeot","modelo":"207","motor":"1.6 / 1.6 hdi","desde":2010},{"marca":"Peugeot","modelo":"208","motor":"1.5","desde":2013},{"marca":"Peugeot","modelo":"208","motor":"1.6","desde":2013},{"marca":"Peugeot","modelo":"208","motor":"1.6 hdi","desde":2013},{"marca":"Peugeot","modelo":"208","motor":"1.6 thp","desde":2013},{"marca":"Peugeot","modelo":"—","motor":"1.6 / 1.0t","desde":2008},{"marca":"Citroen","modelo":"C3","motor":"1.2","desde":2016},{"marca":"Citroen","modelo":"C3","motor":"1.0","desde":2015}],"medidas":{"lxah":"207 × 158 × 32 151 × 158 × 32"},"forma":"non woven","pronto":1},{"code":"H5363","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-3536"},{"marca":"Mann","code":"CU 4251"},{"marca":"Wix","code":"WP6800"},{"marca":"Fram","code":"CF 5475"},{"marca":"Mareno","code":"MH301"},{"marca":"Mahle","code":"LA11"},{"marca":"OEM","code":"9200067"}],"apps":[{"marca":"Chevrolet","modelo":"Agile","motor":"1.4","desde":null},{"marca":"Chevrolet","modelo":"Astra","motor":"1.7 / 1.8 / 2.0","desde":null},{"marca":"Chevrolet","modelo":"Celta","motor":"1.4","desde":null},{"marca":"Chevrolet","modelo":"Corsa","motor":"1.0 / 1.4 / 1.6","desde":null},{"marca":"Chevrolet","modelo":"Prisma","motor":"1.4","desde":2011}],"medidas":{"lxah":"424 × 150 × 17.2"},"pronto":1},{"code":"H6103","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-1630"},{"marca":"Mann","code":"CU 4624"},{"marca":"Fram","code":"CF 9594"},{"marca":"OEM","code":"64311496710"}],"apps":[{"marca":"Volkswagen","modelo":"Gol Trend / Voyage","motor":"","desde":null},{"marca":"Volkswagen","modelo":"Virtus","motor":"1.0 / 1.4 / 1.6","desde":2018}],"medidas":{"lxah":"472 × 120 × 39"},"pronto":1},{"code":"H6543","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35634"},{"marca":"Mann","code":"CU 2862"},{"marca":"Fram","code":"CFA 8869"},{"marca":"Mareno","code":"MH505"},{"marca":"OEM","code":"1J0819644"}],"apps":[{"marca":"Volkswagen","modelo":"Bora","motor":"1.8t","desde":null},{"marca":"Volkswagen","modelo":"Bora","motor":"2.0","desde":null},{"marca":"Volkswagen","modelo":"Golf","motor":"1.6 / 1.8 / 2.0","desde":2000},{"marca":"Audi","modelo":"A3","motor":"1.6 / 1.8 99","desde":null}],"medidas":{"lxah":"281 × 206 × 30"},"pronto":1},{"code":"H7532","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35723"},{"marca":"Mann","code":"CU 2442"},{"marca":"Wix","code":"WP9356"},{"marca":"Fram","code":"CF 10774"},{"marca":"Mareno","code":"MH312"},{"marca":"OEM","code":"52102242"}],"apps":[{"marca":"Chevrolet","modelo":"Cruze","motor":"1.8 / 2.0","desde":null},{"marca":"Chevrolet","modelo":"Onix","motor":"1.0 / 1.4","desde":2013},{"marca":"Chevrolet","modelo":"Prisma","motor":"1.4","desde":2013},{"marca":"Chevrolet","modelo":"Tracker","motor":"1.8","desde":2013},{"marca":"Chevrolet","modelo":"Spin TD LTZ","motor":"1.3 D 75cv","desde":2013},{"marca":"Chevrolet","modelo":"Spin","motor":"1.8 8V","desde":2012},{"marca":"Chevrolet","modelo":"Sonic","motor":"1.6L 115cv","desde":2012}],"medidas":{"lxah":"240 × 204 × 35"},"pronto":1},{"code":"H7552","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-35725"},{"marca":"Mann","code":"CUK 24003"},{"marca":"OEM","code":"13508023"}],"apps":[{"marca":"Chevrolet","modelo":"Cruze","motor":"1.4t","desde":null},{"marca":"Chevrolet","modelo":"Onix","motor":"1.0 / 1.2 / 1.4","desde":2019},{"marca":"Chevrolet","modelo":"Tracker","motor":"1.0 / 1.2","desde":2020},{"marca":"Chevrolet","modelo":"Silverado","motor":"5.3 V8 360cv","desde":2024}],"medidas":{"lxah":"240 × 204 × 30"},"pronto":1},{"code":"H9139","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-1993"},{"marca":"Mann","code":"CU 2141"},{"marca":"Wix","code":"WP9322"},{"marca":"Fram","code":"CF 10431"},{"marca":"Mareno","code":"MH313"},{"marca":"OEM","code":"6447ZY"}],"apps":[{"marca":"Chevrolet","modelo":"S10","motor":"2.8","desde":2012},{"marca":"Chevrolet","modelo":"S10","motor":"2,8 Z71 Turbodiesel 200cv","desde":2022},{"marca":"Peugeot","modelo":"4008","motor":"1.6/1.8/2.0","desde":null},{"marca":"Renault","modelo":"Alaska","motor":"2.3","desde":2020},{"marca":"Nissan","modelo":"Frontier","motor":"2.3","desde":2018},{"marca":"Citroen","modelo":"C4","motor":"2.0hdi","desde":2009}],"medidas":{"lxah":"216 × 200 × 30"},"pronto":1},{"code":"H9156","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-1965"},{"marca":"Mann","code":"CU 1919"},{"marca":"Wix","code":"WP9290"},{"marca":"Fram","code":"CF 10892"},{"marca":"Mareno","code":"MH953"},{"marca":"Mahle","code":"LA655"},{"marca":"OEM","code":"8713952020"}],"apps":[{"marca":"Toyota","modelo":"Corolla","motor":"1.3 / 1.6","desde":2004},{"marca":"Toyota","modelo":"Corolla","motor":"1.8 / 2.0","desde":2004},{"marca":"Toyota","modelo":"Corolla","motor":"","desde":2016},{"marca":"Toyota","modelo":"Yaris","motor":"","desde":null},{"marca":"Toyota","modelo":"Hilux","motor":"2.5 / 2.8 / 3.0 99","desde":null},{"marca":"Toyota","modelo":"Hilux SW4","motor":"2.7 / 4.0","desde":2009},{"marca":"Toyota","modelo":"Hilux","motor":"2.5 / 3.0","desde":2012},{"marca":"Toyota","modelo":"Hilux","motor":"2.7","desde":2013}],"medidas":{"lxah":"213 × 193 × 30"},"pronto":1},{"code":"H9176","type":"habitaculo","equiv":[{"marca":"Wega","code":"AKX-1967"},{"marca":"Mann","code":"CU 22032"},{"marca":"Wix","code":"WP2158"},{"marca":"Fram","code":"CF 12145"},{"marca":"Mareno","code":"MH955"},{"marca":"OEM","code":"8713958010"}],"apps":[{"marca":"Toyota","modelo":"Corolla","motor":"","desde":2016},{"marca":"Toyota","modelo":"Hilux","motor":"2.4 / 2.8","desde":2015},{"marca":"Toyota","modelo":"Hilux","motor":"2.8","desde":2022}],"medidas":{"lxah":"215 × 183 × 30"},"pronto":1}];
+
+  const VIEWS = ['inicio', 'catalogo', 'comparar', 'contacto'];
+  const norm = s => (s || '').toString().toUpperCase().replace(/[\s\-.]/g, '');
+
+  // cada línea de filtro tiene su color: el de marca para los fondos (hue),
+  // una versión legible sobre fondo claro (ink) y el texto que va encima (on)
+  // hue = el color de la línea (puntito del listado)
+  // strip = fondo de la banda de la ficha; on = texto sobre esa banda; ink = texto sobre fondo claro
+  // el aceite es blanco: sobre fondo claro no se ve, así que su banda va en negro con letra blanca
+  const TYPES = {
+    aire:         { hue: '#2CA861', strip: '#2CA861', ink: '#126636', on: '#1A1A1A', label: 'Filtro de aire' },
+    aceite:       { hue: '#FFFFFF', strip: '#1A1A1A', ink: '#1A1A1A', on: '#FFFFFF', label: 'Filtro de aceite' },
+    combustible:  { hue: '#C61510', strip: '#C61510', ink: '#C61510', on: '#FFFFFF', label: 'Filtro de combustible' },
+    habitaculo:   { hue: '#2B7FD9', strip: '#2B7FD9', ink: '#17497E', on: '#1A1A1A', label: 'Filtro de habitáculo' }
+  };
+
+  function typeKeyOf(p) { return p.type && TYPES[p.type] ? p.type : null; }
+  function typeLabel(p) { const k = typeKeyOf(p); return k ? TYPES[k].label : 'Tipo a confirmar'; }
+  const photoSrc = code => (window.PHOTOS && PHOTOS[code]) || ('images/productos/' + code.replace(/\//g, '-') + '.jpg?v=4');
+  const $ = id => document.getElementById(id);
+
+  const grid = $('grid'), empty = $('empty'), countEl = $('count'), titleEl = $('resultsTitle');
+  const listView = $('listView'), detailView = $('detailView');
+  const marcaSel = $('marca'), modeloSel = $('modelo'), motorSel = $('motor'), codeInput = $('codeInput');
+
+  function showView(name) {
+    if (!VIEWS.includes(name)) name = 'inicio';
+    VIEWS.forEach(v => { $('view-' + v).hidden = (v !== name); });
+    document.querySelectorAll('nav button').forEach(b => {
+      if (b.dataset.view === name) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    // En la vista previa de Claude la página corre dentro de un iframe de otro dominio
+    // y el navegador rechaza escribir el hash. En el sitio publicado sí funciona.
+    try {
+      if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
+    } catch (e) { /* sin hash en la URL; la navegación funciona igual */ }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  document.querySelectorAll('nav button').forEach(b =>
+    b.addEventListener('click', () => showView(b.dataset.view)));
+  document.querySelectorAll('[data-goto]').forEach(b =>
+    b.addEventListener('click', () => showView(b.dataset.goto)));
+
+  function appSummary(p) {
+    if (!p.apps.length) return null;
+    const marcas = [...new Set(p.apps.map(a => a.marca))];
+    return marcas.join(', ') + ' · ' + p.apps.length + (p.apps.length === 1 ? ' aplicación' : ' aplicaciones');
+  }
+
+  function typeDot(p) {
+    const k = typeKeyOf(p);
+    if (!k) return '';
+    return '<span class="dot-type" style="background:' + TYPES[k].hue + '"></span>';
+  }
+
+  // ---------- cartel para los productos que todavía no tienen foto ----------
+  function proximamente(p, chico) {
+    const T = TYPES[typeKeyOf(p)];
+    const c = T ? T.hue : '#DED8D3';
+    const borde = T ? T.strip : '#A7A29E';
+    const alto = chico ? 26 : 40;
+    return '<span class="pronto">' +
+      '<svg width="' + (alto * 2) + '" height="' + alto + '" viewBox="0 0 44 22" aria-hidden="true">' +
+        '<polygon points="12,0 40,0 32,10 4,10" fill="' + c + '" stroke="' + borde + '" stroke-width="1"></polygon>' +
+        '<polygon points="4,12 32,12 24,22 0,22" fill="' + borde + '"></polygon>' +
+      '</svg>' +
+      '<span class="pronto-txt">Próximamente</span>' +
+    '</span>';
+  }
+
+  // ---------- medidas ----------
+  const ETIQUETA_MEDIDA = {
+    lxah:  'Largo × ancho × alto',
+    alto:  'Alto',
+    dext:  'Diámetro exterior',
+    dint:  'Diámetro interior',
+    rosca: 'Rosca',
+    junta: 'Junta'
+  };
+  const ORDEN_MEDIDAS = ['lxah', 'alto', 'dext', 'dint', 'rosca', 'junta'];
+  const SIN_UNIDAD = { rosca: 1, junta: 1 };
+
+  function listaMedidas(p) {
+    const m = p.medidas || {};
+    return ORDEN_MEDIDAS.filter(k => m[k]).map(k => ({
+      etiqueta: ETIQUETA_MEDIDA[k],
+      valor: m[k] + (SIN_UNIDAD[k] ? '' : ' mm')
+    }));
+  }
+
+  function medidasHtml(p) {
+    const filas = listaMedidas(p);
+    if (!filas.length && !p.forma) return '';
+    let html = '<dl class="medidas">';
+    filas.forEach(f => { html += '<dt>' + f.etiqueta + '</dt><dd>' + f.valor + '</dd>'; });
+    if (p.forma) html += '<dt>Formato</dt><dd>' + p.forma + '</dd>';
+    return html + '</dl>';
+  }
+
+  function cardFor(p) {
+    const card = document.createElement('button');
+    card.className = 'card';
+    card.type = 'button';
+    const T = TYPES[typeKeyOf(p)];
+    if (T) {
+      card.style.setProperty('--c', T.strip);
+      card.style.setProperty('--ci', T.ink);
+    }
+    const summary = appSummary(p);
+    card.innerHTML =
+      (p.photo ? '<span class="thumb"><img src="' + photoSrc(p.code) + '" alt="' + p.code + '" loading="lazy"></span>'
+               : '<span class="thumb sin-foto">' + proximamente(p, true) + '</span>') +
+      '<span class="body">' +
+        '<span class="code">' + p.code + '</span>' +
+        '<span class="meta">' + typeDot(p) + typeLabel(p) + '</span>' +
+        (summary ? '<span class="apps">' + summary + '</span>'
+                 : '<span class="pending">Aplicaciones pendientes</span>') +
+      '</span>';
+    card.addEventListener('click', () => { showView('catalogo'); showDetail(p); });
+    return card;
+  }
+
+  const EMPTY_DEFAULT =
+    '<strong>No encontramos ese código</strong>' +
+    'Revisá que esté bien escrito, o escribinos y te confirmamos cuál corresponde.';
+
+  const ORDEN_TIPOS = ['aire', 'aceite', 'combustible', 'habitaculo'];
+
+  function separador(key, cuantos) {
+    const T = TYPES[key];
+    const sep = document.createElement('div');
+    sep.className = 'tipo-sep';
+    sep.style.setProperty('--c', T.hue);
+    sep.style.setProperty('--cs', T.strip);
+    sep.style.setProperty('--ci', T.ink);
+    sep.innerHTML =
+      '<span class="pill">' +
+        '<svg width="26" height="13" viewBox="0 0 44 22" aria-hidden="true">' +
+          '<polygon points="12,0 40,0 32,10 4,10" fill="var(--c)" stroke="var(--cs)" stroke-width="1.5"></polygon>' +
+          '<polygon points="4,12 32,12 24,22 0,22" fill="var(--cs)"></polygon>' +
+        '</svg>' + T.label.replace('Filtro de', 'Filtros de') +
+      '</span>' +
+      '<span class="cuenta">' + cuantos + (cuantos === 1 ? ' código' : ' códigos') + '</span>' +
+      '<span class="regla"></span>';
+    return sep;
+  }
+
+  function render(list, title, emptyHtml) {
+    titleEl.textContent = title;
+    countEl.textContent = list.length + (list.length === 1 ? ' producto' : ' productos');
+    grid.innerHTML = '';
+    empty.innerHTML = emptyHtml || EMPTY_DEFAULT;
+    empty.hidden = list.length > 0;
+
+    // el catálogo completo se muestra partido por línea; cualquier búsqueda o
+    // filtro va en una sola grilla
+    const agrupar = list.length === PRODUCTS.length && list.length > 0;
+    grid.className = agrupar ? 'grid-wrap' : 'grid';
+
+    if (!agrupar) {
+      list.forEach(p => grid.appendChild(cardFor(p)));
+      animarEntrada(grid);
+      return;
+    }
+
+    ORDEN_TIPOS.forEach(key => {
+      const delTipo = list.filter(p => typeKeyOf(p) === key);
+      if (!delTipo.length) return;
+      grid.appendChild(separador(key, delTipo.length));
+      const caja = document.createElement('div');
+      caja.className = 'grid';
+      delTipo.forEach(p => caja.appendChild(cardFor(p)));
+      grid.appendChild(caja);
+    });
+
+    animarEntrada(grid);
+    const sueltos = list.filter(p => !typeKeyOf(p));
+    if (sueltos.length) {
+      const caja = document.createElement('div');
+      caja.className = 'grid';
+      caja.style.marginTop = '24px';
+      sueltos.forEach(p => caja.appendChild(cardFor(p)));
+      grid.appendChild(caja);
+    }
+  }
+
+  function clearTypeAccent() {
+    $('view-catalogo').classList.remove('type-accent');
+    $('typeBanner').hidden = true;
+    document.querySelectorAll('.line').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  }
+
+  const yearText = a => a.desde ? ' — ' + a.desde + ' →' : '';
+
+  // ---- compartir un filtro por WhatsApp ----
+  // Cuando esté el dominio propio, cambiar esta línea por 'https://jed.com.ar/'
+  const SITIO = 'https://jedcom.vercel.app/';
+
+  function enlaceFicha(code) { return SITIO + '#f/' + code.replace(/\//g, '-'); }
+
+  function textoWhatsApp(p) {
+    const l = ['*JED ' + p.code + '* · ' + typeLabel(p)];
+    const m = ORDEN_MEDIDAS.filter(k => (p.medidas || {})[k])
+      .map(k => ETIQUETA_MEDIDA[k] + ': ' + p.medidas[k] + (SIN_UNIDAD[k] ? '' : ' mm'));
+    if (m.length) l.push('', m.join(' · '));
+    if (p.apps && p.apps.length) {
+      l.push('', 'Aplicaciones:');
+      p.apps.slice(0, 6).forEach(a => l.push('• ' + a.marca + ' ' + a.modelo + ' ' + a.motor + yearText(a)));
+      if (p.apps.length > 6) l.push('• y ' + (p.apps.length - 6) + ' más');
+    }
+    if (p.equiv && p.equiv.length) {
+      l.push('', 'Equivale a: ' + p.equiv.map(e => e.marca + ' ' + e.code).join(' · '));
+    }
+    l.push('', 'Ficha completa: ' + enlaceFicha(p.code));
+    return l.join('\n');
+  }
+
+  const ICONO_WSP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.18h-.01a8.23 8.23 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.18 8.18 0 0 1-1.26-4.4c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.83 2.42a8.19 8.19 0 0 1 2.41 5.83c0 4.54-3.7 8.25-8.24 8.25Zm4.52-6.17c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.44-.06-.12-.56-1.35-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.02 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.47-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29Z"/></svg>';
+
+  function showDetail(p) {
+    const apps = p.apps.length
+      ? '<ul class="app-list">' + p.apps.map(a =>
+          '<li>' + a.marca + ' ' + a.modelo + ' ' + a.motor + yearText(a) + '</li>').join('') + '</ul>'
+      : '<p class="note" style="margin-top:0">Todavía no cargamos las aplicaciones de este producto.</p>';
+    const equiv = p.equiv.length
+      ? '<div class="equiv-grid">' + p.equiv.map(e =>
+          '<div class="equiv"><div class="c">' + e.code + '</div><div class="b">' + e.marca + '</div></div>').join('') + '</div>'
+      : '<p class="note" style="margin-top:0">Sin equivalencias cargadas.</p>';
+
+    const k = typeKeyOf(p);
+    const T = k ? TYPES[k] : { hue: '#DED8D3', strip: '#DED8D3', ink: '#6B6F76', on: '#1A1A1A', label: 'Tipo a confirmar' };
+    const style = 'style="--d-strip:' + T.strip + ';--d-ink:' + T.ink + ';--d-on:' + T.on + '"';
+
+    detailView.innerHTML =
+      '<button class="back" type="button" id="backBtn">← Volver al catálogo</button>' +
+      '<div class="detail" ' + style + '>' +
+        '<div class="detail-strip">' + T.label.toUpperCase() + '</div>' +
+        '<div class="detail-top">' +
+          (p.photo ? '<div class="detail-photo has-photo zoomable"><img src="' + photoSrc(p.code) + '" alt="Filtro JED ' + p.code + '" data-zoom="' + p.code + '"></div>'
+                    : '<div class="detail-photo sin-foto">' + proximamente(p, false) + '</div>') +
+          '<div class="detail-info">' +
+            '<h2>' + p.code + '</h2>' +
+            '<div class="type">' + typeLabel(p) + '</div>' +
+            '<a class="wsp" href="https://wa.me/?text=' + encodeURIComponent(textoWhatsApp(p)) +
+              '" target="_blank" rel="noopener">' + ICONO_WSP + 'Enviar por WhatsApp</a>' +
+            (medidasHtml(p) ? '<div class="block-label">Medidas</div>' + medidasHtml(p) : '') +
+            '<div class="block-label">Aplicaciones</div>' + apps +
+            '<div class="block-label">Equivalencias</div>' + equiv +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    listView.hidden = true;
+    detailView.hidden = false;
+    try { history.replaceState(null, '', '#f/' + p.code.replace(/\//g, '-')); } catch (e) {}
+    $('backBtn').addEventListener('click', backToList);
+  }
+
+  function backToList() {
+    detailView.hidden = true; listView.hidden = false;
+    try { history.replaceState(null, '', '#catalogo'); } catch (e) {}
+  }
+
+  function searchCode(raw) {
+    const q = norm(raw);
+    backToList();
+    clearTypeAccent();
+    showView('catalogo');
+    if (!q) { render(PRODUCTS, 'Catálogo completo'); return; }
+    const hits = PRODUCTS.filter(p =>
+      norm(p.code).includes(q) || p.equiv.some(x => norm(x.code).includes(q)));
+    render(hits, 'Resultados para “' + raw.trim() + '”');
+  }
+
+  $('heroForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = $('heroInput').value;
+    codeInput.value = v;
+    searchCode(v);
+  });
+  codeInput.addEventListener('input', () => searchCode(codeInput.value));
+
+  // --- búsqueda por vehículo ---
+  const allApps = PRODUCTS.flatMap(p => p.apps.map(a => ({ ...a, code: p.code })));
+
+  function fill(sel, values, placeholder) {
+    sel.innerHTML = '<option value="">' + placeholder + '</option>' +
+      values.map(v => '<option value="' + v + '">' + v + '</option>').join('');
+    sel.disabled = values.length === 0;
+  }
+
+  // orden y nombres según la lista que mandó JED
+  const MARCAS_JED = ['Volkswagen', 'Chevrolet', 'Ford', 'Fiat', 'Peugeot', 'Renault', 'Toyota', 'Nissan', 'Citroen', 'Honda', 'Audi', 'Hyundai', 'Jeep'];
+  fill(marcaSel, MARCAS_JED, 'Todas');
+
+  marcaSel.addEventListener('change', () => {
+    const m = marcaSel.value;
+    fill(modeloSel, m ? [...new Set(allApps.filter(a => a.marca === m).map(a => a.modelo))].sort() : [], m ? 'Todos' : 'Elegí una marca');
+    fill(motorSel, [], 'Elegí un modelo');
+    applyVehicle();
+  });
+  modeloSel.addEventListener('change', () => {
+    const m = marcaSel.value, mo = modeloSel.value;
+    fill(motorSel, mo ? [...new Set(allApps.filter(a => a.marca === m && a.modelo === mo).map(a => a.motor))].sort() : [], mo ? 'Todos' : 'Elegí un modelo');
+    applyVehicle();
+  });
+  motorSel.addEventListener('change', applyVehicle);
+
+  function applyVehicle() {
+    const m = marcaSel.value, mo = modeloSel.value, mt = motorSel.value;
+    backToList();
+    clearTypeAccent();
+    if (!m) { render(PRODUCTS, 'Catálogo completo'); return; }
+    const codes = new Set(allApps
+      .filter(a => a.marca === m && (!mo || a.modelo === mo) && (!mt || a.motor === mt))
+      .map(a => a.code));
+    const vacio = '<strong>Todavía no cargamos filtros para ' + m + '</strong>' +
+      'Escribinos con el código o los datos del vehículo y te confirmamos cuál corresponde.';
+    render(PRODUCTS.filter(p => codes.has(p.code)),
+           'Filtros para ' + [m, mo, mt].filter(Boolean).join(' '), vacio);
+  }
+
+  $('tbClear').addEventListener('click', () => $('clearBtn').click());
+  $('clearBtn').addEventListener('click', () => {
+    codeInput.value = ''; $('heroInput').value = ''; marcaSel.value = '';
+    fill(modeloSel, [], 'Elegí una marca');
+    fill(motorSel, [], 'Elegí un modelo');
+    backToList();
+    render(PRODUCTS, 'Catálogo completo');
+  });
+
+  // destacados en la home
+  ['J1210', 'J1803', 'J2260', 'J2603'].forEach(c => {
+    const p = PRODUCTS.find(x => x.code === c);
+    if (p) $('featured').appendChild(cardFor(p));
+  });
+
+  // --- slides del hero ---
+  const slides = [...document.querySelectorAll('.slide')];
+  const dotsBox = $('dots');
+  const heroEl = $('hero');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let slideIx = 0, slideTimer = null;
+
+  slides.forEach((s, i) => {
+    const d = document.createElement('button');
+    d.className = 'dot';
+    d.type = 'button';
+    d.setAttribute('role', 'tab');
+    d.setAttribute('aria-label', 'Slide ' + (i + 1));
+    d.addEventListener('click', () => { goSlide(i); restartSlides(); });
+    dotsBox.appendChild(d);
+  });
+
+  const capasTex = [...document.querySelectorAll('.hero-tex span')];
+
+  function goSlide(i) {
+    slideIx = (i + slides.length) % slides.length;
+    slides.forEach((s, k) => { s.hidden = (k !== slideIx); });
+    heroEl.style.setProperty('--slide-accent', slides[slideIx].dataset.accent || '#2CA861');
+    heroEl.style.setProperty('--slide-on', slides[slideIx].dataset.on || '#1A1A1A');
+    capasTex.forEach((c, k) => c.classList.toggle('on', k === slideIx));
+    [...dotsBox.children].forEach((d, k) =>
+      d.setAttribute('aria-current', k === slideIx ? 'true' : 'false'));
+  }
+  function stopSlides() { if (slideTimer) { clearInterval(slideTimer); slideTimer = null; } }
+  function restartSlides() { stopSlides(); if (!reduce) slideTimer = setInterval(() => goSlide(slideIx + 1), 5000); }
+
+  // el logo del header vuelve al inicio
+  document.querySelector('.logo-btn').addEventListener('click', () => showView('inicio'));
+
+  // los chevrones siguen el mouse, apenas, para que la página respire
+  function parallax(container, target, strength) {
+    if (reduce || !container || !target) return;
+    container.addEventListener('mousemove', e => {
+      const r = container.getBoundingClientRect();
+      const dx = (e.clientX - r.left) / r.width - 0.5;
+      const dy = (e.clientY - r.top) / r.height - 0.5;
+      target.style.transform = 'translate(' + (-dx * strength).toFixed(1) + 'px,' + (-dy * strength * 0.5).toFixed(1) + 'px)';
+    });
+    container.addEventListener('mouseleave', () => { target.style.transform = 'translate(0, 0)'; });
+  }
+  parallax(heroEl, heroEl.querySelector('.chevrons'), 28);
+  const pfEl = $('prefoot');
+  parallax(pfEl, pfEl.querySelector('.prefoot-tex'), 26);
+  parallax(pfEl, pfEl.querySelector('.prefoot-photo'), -20);
+
+  heroEl.addEventListener('mouseenter', stopSlides);
+  heroEl.addEventListener('mouseleave', restartSlides);
+  heroEl.addEventListener('focusin', stopSlides);
+
+  document.querySelectorAll('[data-scroll]').forEach(b => b.addEventListener('click', () => {
+    showView('inicio');
+    const target = document.getElementById(b.dataset.scroll);
+    if (target) target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }));
+
+  // --- líneas de producto por color ---
+  const TYPE_COLOR = { aire: '#2CA861', aceite: '#FFFFFF', combustible: '#C61510', habitaculo: '#2B7FD9' };
+  // texto que contrasta sobre cada color: el rojo necesita blanco, los otros negro
+  const TYPE_ON = { aire: '#1A1A1A', aceite: '#1A1A1A', combustible: '#FFFFFF', habitaculo: '#1A1A1A' };
+  const TYPE_LABEL = { aire: 'Filtros de aire', aceite: 'Filtros de aceite', combustible: 'Filtros de combustible', habitaculo: 'Filtros de habitáculo' };
+  const TYPE_MATCH = { aire: 'aire', aceite: 'aceite', combustible: 'combustible', habitaculo: 'habitácul' };
+
+  document.querySelectorAll('.line').forEach(btn => btn.addEventListener('click', () => {
+    const t = btn.dataset.type;
+    document.querySelectorAll('.line').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    const view = $('view-catalogo');
+    // el blanco del aceite no se lee sobre fondo claro: ahí el acento es el negro de marca
+    view.style.setProperty('--accent-type', t === 'aceite' ? '#1A1A1A' : TYPE_COLOR[t]);
+    view.classList.add('type-accent');
+    // la sección entera se tiñe del color de la línea
+    const banner = $('typeBanner');
+    banner.style.setProperty('--tb-bg', TYPE_COLOR[t]);
+    banner.style.setProperty('--tb-fg', TYPE_ON[t]);
+    $('tbName').textContent = TYPE_LABEL[t];
+    banner.hidden = false;
+    codeInput.value = ''; $('heroInput').value = ''; marcaSel.value = '';
+    fill(modeloSel, [], 'Elegí una marca');
+    fill(motorSel, [], 'Elegí un modelo');
+    backToList();
+    showView('catalogo');
+    const hits = PRODUCTS.filter(p => p.type === t);
+    render(hits, TYPE_LABEL[t],
+      '<strong>Todavía no hay productos en esta línea</strong>' +
+      'Se cargan cuando JED mande los códigos de ' + TYPE_LABEL[t].toLowerCase() + ' en la planilla.');
+  }));
+
+  // ---------- comparador ----------
+  const cmpA = $('cmpA'), cmpB = $('cmpB');
+
+  function llenarSelect(sel, preseleccion) {
+    const grupos = { aire: [], aceite: [], combustible: [], habitaculo: [] };
+    PRODUCTS.forEach(p => { if (grupos[p.type]) grupos[p.type].push(p); });
+    let html = '<option value="">Elegí un código…</option>';
+    Object.keys(grupos).forEach(k => {
+      if (!grupos[k].length) return;
+      html += '<optgroup label="' + TYPES[k].label + '">';
+      grupos[k].forEach(p => {
+        html += '<option value="' + p.code + '">' + p.code + '</option>';
+      });
+      html += '</optgroup>';
+    });
+    sel.innerHTML = html;
+    if (preseleccion) sel.value = preseleccion;
+  }
+
+  function tarjetaComparar(cont, p) {
+    if (!p) {
+      cont.style.removeProperty('--c-hue');
+      cont.style.removeProperty('--c-ink');
+      cont.innerHTML = '<span class="cmp-empty">Todavía no elegiste un producto.</span>';
+      return;
+    }
+    const k = typeKeyOf(p);
+    const T = k ? TYPES[k] : null;
+    cont.style.setProperty('--c-hue', T ? T.strip : 'var(--line)');
+    cont.style.setProperty('--c-ink', T ? T.ink : 'var(--ink)');
+    const foto = p.photo
+      ? '<span class="ph-box zoomable"><img src="' + photoSrc(p.code) + '" alt="' + p.code + '" data-zoom="' + p.code + '"></span>'
+      : '<span class="ph-box sin-foto">' + proximamente(p, true) + '</span>';
+    cont.innerHTML = foto +
+      '<span><span class="cmp-code">' + p.code + '</span>' +
+      '<span class="cmp-type">' + typeDot(p) + typeLabel(p) + '</span></span>';
+  }
+
+  const claveApp = a => (a.marca + ' ' + a.modelo).toLowerCase();
+  const MARCAS_EQ = ['OEM', 'Wega', 'Mann', 'Wix', 'Fram', 'Mareno', 'Mahle'];
+
+  function listaApps(p, compartidas) {
+    if (!p) return '<span class="none">—</span>';
+    if (!p.apps.length) return '<span class="none">Sin aplicaciones cargadas</span>';
+    return '<ul>' + p.apps.map(a => {
+      const txt = a.marca + ' ' + a.modelo + ' ' + a.motor + (a.desde ? ' — ' + a.desde + ' →' : '');
+      const cls = compartidas.has(claveApp(a)) ? ' class="match"' : '';
+      return '<li' + cls + '>' + txt + '</li>';
+    }).join('') + '</ul>';
+  }
+
+  function equivDe(p, marca) {
+    if (!p) return null;
+    const e = p.equiv.filter(x => x.marca === marca).map(x => x.code);
+    return e.length ? e.join(', ') : null;
+  }
+
+  function compararAhora() {
+    const a = PRODUCTS.find(p => p.code === cmpA.value) || null;
+    const b = PRODUCTS.find(p => p.code === cmpB.value) || null;
+    tarjetaComparar($('cmpCardA'), a);
+    tarjetaComparar($('cmpCardB'), b);
+
+    const tabla = $('cmpTable');
+    const veredicto = $('cmpVerdict');
+    if (!a || !b) {
+      tabla.innerHTML = '';
+      veredicto.hidden = true;
+      return;
+    }
+
+    // vehículos que comparten los dos
+    const setB = new Set(b.apps.map(claveApp));
+    const compartidas = new Set(a.apps.map(claveApp).filter(k => setB.has(k)));
+
+    veredicto.hidden = false;
+    if (compartidas.size) {
+      veredicto.className = 'cmp-verdict';
+      veredicto.innerHTML = '<strong>Coinciden en ' + compartidas.size +
+        (compartidas.size === 1 ? ' vehículo' : ' vehículos') + '.</strong> ' +
+        'Abajo aparecen marcados en verde.';
+    } else if (!a.apps.length || !b.apps.length) {
+      veredicto.className = 'cmp-verdict no';
+      veredicto.innerHTML = 'No se pueden cruzar los vehículos: a uno de los dos le faltan las aplicaciones.';
+    } else {
+      veredicto.className = 'cmp-verdict no';
+      veredicto.innerHTML = '<strong>No comparten ningún vehículo.</strong> Son filtros para autos distintos.';
+    }
+
+    const filas = [];
+    filas.push(['Tipo',
+      (typeDot(a) + typeLabel(a)),
+      (typeDot(b) + typeLabel(b)),
+      a.type === b.type]);
+    filas.push(['Aplicaciones',
+      a.apps.length ? a.apps.length + (a.apps.length === 1 ? ' vehículo' : ' vehículos') : '<span class="none">sin datos</span>',
+      b.apps.length ? b.apps.length + (b.apps.length === 1 ? ' vehículo' : ' vehículos') : '<span class="none">sin datos</span>',
+      false]);
+    filas.push(['Vehículos', listaApps(a, compartidas), listaApps(b, compartidas), false]);
+    MARCAS_EQ.forEach(m => {
+      const ea = equivDe(a, m), eb = equivDe(b, m);
+      if (!ea && !eb) return;
+      filas.push([m === 'OEM' ? 'Código OEM' : 'Equivalencia ' + m,
+        ea || '<span class="none">—</span>',
+        eb || '<span class="none">—</span>',
+        !!ea && ea === eb]);
+    });
+    ORDEN_MEDIDAS.forEach(k => {
+      const va = (a.medidas || {})[k], vb = (b.medidas || {})[k];
+      if (!va && !vb) return;
+      const u = SIN_UNIDAD[k] ? '' : ' mm';
+      filas.push([ETIQUETA_MEDIDA[k],
+        va ? va + u : '<span class="none">—</span>',
+        vb ? vb + u : '<span class="none">—</span>',
+        !!va && va === vb]);
+    });
+    if (a.forma || b.forma) {
+      filas.push(['Formato',
+        a.forma || '<span class="none">—</span>',
+        b.forma || '<span class="none">—</span>',
+        !!a.forma && a.forma === b.forma]);
+    }
+    filas.push(['Foto',
+      a.photo ? 'Sí' : '<span class="none">pendiente</span>',
+      b.photo ? 'Sí' : '<span class="none">pendiente</span>',
+      false]);
+
+    tabla.innerHTML =
+      '<tr><th></th><th style="width:auto">' + a.code + '</th><th style="width:auto">' + b.code + '</th></tr>' +
+      filas.map(f =>
+        '<tr><th>' + f[0] + '</th>' +
+        '<td' + (f[3] ? ' class="same"' : '') + '>' + f[1] + '</td>' +
+        '<td' + (f[3] ? ' class="same"' : '') + '>' + f[2] + '</td></tr>').join('');
+  }
+
+  llenarSelect(cmpA);
+  llenarSelect(cmpB);
+  cmpA.addEventListener('change', compararAhora);
+  cmpB.addEventListener('change', compararAhora);
+  compararAhora();
+
+  // ---------- zoom de la foto ----------
+  const zoom = $('zoom'), zoomImg = $('zoomImg'), zoomCode = $('zoomCode');
+
+  function abrirZoom(src, code) {
+    zoomImg.src = src;
+    zoomImg.alt = 'Filtro JED ' + code;
+    zoomImg.classList.remove('mas');
+    zoomCode.textContent = code;
+    zoom.setAttribute('open', '');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function cerrarZoom() {
+    zoom.removeAttribute('open');
+    zoomImg.classList.remove('mas');
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('click', e => {
+    const img = e.target.closest('[data-zoom]');
+    if (img) { abrirZoom(img.src, img.dataset.zoom); return; }
+    if (e.target === zoom) cerrarZoom();
+  });
+  zoomImg.addEventListener('click', () => zoomImg.classList.toggle('mas'));
+  $('zoomClose').addEventListener('click', cerrarZoom);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && zoom.hasAttribute('open')) cerrarZoom(); });
+
+  // ---------- las tarjetas entran con una animación corta ----------
+  const observador = (reduce || !window.IntersectionObserver) ? null : new IntersectionObserver(entradas => {
+    entradas.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); observador.unobserve(e.target); }
+    });
+  }, { rootMargin: '0px 0px -40px 0px', threshold: 0.05 });
+
+  function animarEntrada(cont) {
+    if (!observador) return;
+    cont.querySelectorAll('.card, .line, .equiv, .tipo-sep').forEach((el, i) => {
+      el.classList.add('reveal');
+      el.style.transitionDelay = Math.min(i, 8) * 28 + 'ms';
+      observador.observe(el);
+    });
+  }
+
+  // ---------- menú de celular ----------
+  const navMenu = $('navMenu'), navToggle = $('navToggle');
+  function cerrarMenu() {
+    navMenu.classList.remove('abierto');
+    navToggle.setAttribute('aria-expanded', 'false');
+    navToggle.setAttribute('aria-label', 'Abrir el menú');
+  }
+  navToggle.addEventListener('click', () => {
+    const abierto = navMenu.classList.toggle('abierto');
+    navToggle.setAttribute('aria-expanded', String(abierto));
+    navToggle.setAttribute('aria-label', abierto ? 'Cerrar el menú' : 'Abrir el menú');
+  });
+  navMenu.addEventListener('click', e => { if (e.target.closest('button')) cerrarMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMenu(); });
+
+  render(PRODUCTS, 'Catálogo completo');
+  goSlide(0);
+  restartSlides();
+  // un enlace #f/CODIGO abre directo la ficha de ese filtro
+  const inicial = location.hash.slice(1) || 'inicio';
+  if (inicial.startsWith('f/')) {
+    const buscado = decodeURIComponent(inicial.slice(2)).toUpperCase().replace(/-/g, '/');
+    const prod = PRODUCTS.find(p => p.code.toUpperCase() === buscado);
+    showView('catalogo');
+    if (prod) showDetail(prod);
+  } else {
+    showView(inicial);
+  }
+</script>
+
+
+</body>
+</html>
